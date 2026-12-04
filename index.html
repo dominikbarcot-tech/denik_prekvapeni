@@ -1,0 +1,2936 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kdo si počká, ten se dočká</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Montserrat:wght@900&family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden; /* Zabrání posuvníkům při zoomu */
+        }
+
+        /* Hlavní pozadí pro menu (bude se zoomovat) */
+        #main-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background-image: url('pozadi_main_menu.jpeg'); /* Tvůj obrázek pokojíčku/poličky */
+            background-size: cover;
+            background-position: center;
+            image-rendering: pixelated; 
+            z-index: -2;
+            transition: transform 2s ease-in-out, opacity 1s ease-in-out;
+        }
+
+        /* --- HLAVNÍ MENU --- */
+        .menu-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            background: rgba(75, 83, 32, 0.85); 
+            padding: 40px;
+            border: 6px solid #4a3018; 
+            width: 320px;
+            z-index: 10;
+            transition: opacity 1s ease;
+        }
+
+        .mc-btn {
+            background-color: #6a7a30; 
+            color: #F9F6F0; 
+            border: 6px solid;
+            border-color: #92a44b #3a4417 #3a4417 #92a44b;
+            padding: 20px 30px;
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 18px;
+            text-align: center;
+            cursor: pointer;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 0px #3a4417; 
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .mc-btn:hover { background-color: #7b8d38; }
+        .mc-btn:active {
+            border-color: #3a4417 #92a44b #92a44b #3a4417;
+            background-color: #5c6a29;
+        }
+        .locked-btn {
+            background-color: #555;
+            color: #888;
+            border-color: #777 #333 #333 #777;
+            text-shadow: none;
+            cursor: not-allowed;
+        }
+        .locked-btn:hover { background-color: #555; }
+        .locked-btn:active { border-color: #777 #333 #333 #777; }
+
+        /* --- INTRO OBRAZOVKA --- */
+        #intro-screen {
+            position: fixed; 
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 9999; /* Vysoko nad vším */
+            background-color: #000;
+            color: #fff;
+            transition: opacity 1s ease; 
+        }
+
+        .full-scene {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            background-size: cover;
+            background-position: center;
+            image-rendering: pixelated; 
+            transition: opacity 1.5s ease;
+        }
+
+        #scene-unreal { background-image: url('pozadi_uengine.png'); }
+        #scene-loading { background-color: #ffffff; transition: background-color 1s ease, background-image 1s ease; } 
+        #nik-bg { transition: opacity 1.5s ease; } /* Pozadí pro Nik's */
+
+        .intro-logo { max-width: 550px; height: auto; }
+        .unreal-text { font-family: 'Montserrat', sans-serif; font-size: 45px; letter-spacing: 10px; color: #FF6B2B; margin: 0; }
+        .niks-text { font-family: 'Cinzel', serif; font-size: 50px; letter-spacing: 15px; color: #ffffff; margin: 0; text-shadow: 2px 2px 10px rgba(212, 175, 55, 0.4); }
+
+        .loading-box { width: 300px; height: 30px; border: 4px solid #000000; padding: 2px; transition: opacity 1s ease; }
+        .loading-bar { height: 100%; background-color: #6a7a30; width: 0%; transition: width 2s cubic-bezier(0.1, 0.7, 1.0, 0.1); }
+
+        #error-msg { transition: opacity 1s ease; }
+
+        #typing-indicator {
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 60px;
+            color: #000000;
+            letter-spacing: 10px;
+            margin-top: 20px;
+        }
+        .dot { animation: blink 1.4s infinite both; }
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+        /* --- STARDEW DIALOG --- */
+        #stardew-dialogue {
+            position: absolute; 
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1100px;      
+            height: 330px;      
+        }
+
+        #dialogue-bg-image {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated;
+        }
+
+        #dialogue-text-area {
+            position: absolute; top: 20%; left: 8%; width: 50%; height: 60%;
+            font-family: 'Pixelify Sans', sans-serif; font-size: 28px; color: #3e2723; line-height: 1.4; text-align: left;
+        }
+
+        /* --- OBRAZOVKA KNIHY (PŘÍBĚHU) --- */
+      /* --- OBRAZOVKA KNIHY (PŘÍBĚHU) --- */
+        #story-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            
+            /* TOTO JE NOVÉ: Tady zadej název svého nového pozadí */
+            background-image: url('pozadi_pribeh.jpg');
+            background-size: cover;
+            background-position: center;
+            
+            z-index: 50; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0; 
+            pointer-events: none; 
+            transition: opacity 1.5s ease;
+        }
+
+       #book-container {
+            width: 1050px; /* Zvětšeno z 900px */
+            height: 700px; /* Zvětšeno ze 600px */
+            background-color: #dcb37b; /* Zástupná barva obalu, dokud nedáš obrázek */
+            position: relative;
+            box-shadow: 0px 0px 30px rgba(0,0,0,0.8);
+            border: 4px solid #4a3018; 
+        }
+
+        /* Nastavení hloubky a 3D prostoru knihy */
+        .book-scene {
+            width: 950px; /* Zvětšeno z 800px */
+            height: 620px; /* Zvětšeno z 520px */
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            perspective: 2300px; /* Zvýšena perspektiva pro širší knihu */
+            display: flex;
+        }
+
+        /* Společný základ pro všechny stránky (pergamen) */
+        .page {
+            width: 50%;
+            height: 100%;
+            background-color: #f4dca2; /* Hezká papírová barva */
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1); /* Lehké ztmavení okrajů papíru */
+            border: 2px solid #c29d62;
+            position: absolute;
+            top: 0;
+            box-sizing: border-box;
+        }
+
+        /* Pevné stránky vzadu */
+        .static-left { left: 0; border-radius: 10px 0 0 10px; }
+        .static-right { right: 0; border-radius: 0 10px 10px 0; }
+
+        /* Otáčecí list */
+        .turning-page {
+            right: 0;
+            transform-origin: left center; /* Osa otáčení je přesně ve hřbetu knihy (vlevo) */
+            transition: transform 1.5s cubic-bezier(0.645, 0.045, 0.355, 1); /* Krásný plynulý filmový pohyb */
+            transform-style: preserve-3d; /* Musí tu být, aby rub i líc fungovaly ve 3D */
+            z-index: 2; 
+            cursor: pointer;
+            border-radius: 0 10px 10px 0;
+        }
+
+        /* Třída, kterou nahodíme přes JavaScript - OTOČENÍ O 180 STUPŇŮ */
+        .turning-page.otoceno {
+            transform: rotateY(-180deg);
+            z-index: 3;
+        }
+
+        /* Strany (rub a líc) otáčecího listu */
+        .page-face {
+            position: absolute;
+            width: 100%; height: 100%;
+            backface-visibility: hidden; /* Skryje zadní stranu, dokud ji fyzicky neotočíš */
+            display: flex;
+            flex-direction: column;
+            padding: 40px;
+            box-sizing: border-box;
+            background-color: #f4dca2;
+        }
+
+        .page-front {
+            border-radius: 0 10px 10px 0;
+        }
+
+        /* Zadní strana listu (musí být na začátku obráceně, aby po otočení byla čitelná!) */
+        .page-back {
+            transform: rotateY(180deg);
+            border-radius: 10px 0 0 10px;
+            border-left: 2px solid #c29d62;
+        }
+
+        /* Typografie v knize */
+        .book-title {
+            font-family: 'Cinzel', serif;
+            color: #3e2723;
+            text-align: center;
+            border-bottom: 2px dashed #c29d62;
+            padding-bottom: 10px;
+        }
+
+        .book-text {
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 24px;
+            color: #4a3018;
+            line-height: 1.5;
+        }
+
+        /* Zajištění správné pozice otáčecích listů */
+        .turning-page {
+            position: absolute;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            transform-origin: left center;
+            transition: transform 1.5s cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+            border-radius: 0 10px 10px 0;
+        }
+
+        /* Třída pro překlopení */
+        .turning-page.otoceno {
+            transform: rotateY(-180deg);
+        }
+
+        /* --- OBAL PRO IKONKU HRY --- */
+        .minigame-wrapper {
+            position: relative;
+            margin: 40px auto 0 auto;
+            width: 160px; /* Zde si pak upravíš velikost, jakou chceš ikonky mít */
+            height: 160px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        /* Efekt přiblížení po najetí myší */
+        .minigame-wrapper:hover {
+            transform: scale(1.1); 
+        }
+
+        /* Efekt "zmáčknutí" po kliknutí */
+        .minigame-wrapper:active {
+            transform: scale(0.95);
+        }
+
+        /* --- SAMOTNÝ OBRÁZEK IKONKY --- */
+        .minigame-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            image-rendering: pixelated; /* Udrží tvůj pixel-art ostrý */
+            border: 4px solid #4a3018; /* Přidá retro rámeček */
+            box-shadow: 6px 6px 0px rgba(0,0,0,0.4); /* Stín pod ikonkou */
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        /* --- ZAMČENÝ STAV PRO OBRÁZEK --- */
+        .locked-game {
+            pointer-events: none; /* Nepustí kliknutí */
+        }
+
+        /* Kouzlo: Udělá obrázek černobílý a ztmaví ho */
+        .locked-game .minigame-img {
+            filter: grayscale(100%) brightness(50%);
+            border-color: #333;
+            box-shadow: 6px 6px 0px rgba(0,0,0,0.7);
+        }
+
+        /* Vycentruje obrovský zámeček přímo doprostřed ikonky */
+        .locked-game::after {
+            content: "🔒";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px; 
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.9);
+        }
+        /* --- ACHIEVEMENTY V DENÍKU --- */
+        .achievement-badge {
+            text-align: center;
+            margin-top: 15px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px; /* Menší font, ať se to tam hezky vejde */
+            color: #fbbf24; /* Zlatá barva */
+            text-shadow: 2px 2px 0px #4a3018; /* Tmavý obrys */
+            animation: float 3s infinite ease-in-out;
+        }
+
+        /* Jemné vznášení nápisu */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* --- STYLY PRO MINIHRY --- */
+      /* --- STYLY PRO MINIHRY --- */
+        .minigame-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            /* NOVÉ: Vlastní obrázek na pozadí místo černé barvy */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            image-rendering: pixelated;
+            z-index: 99999 !important;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease;
+            font-family: 'Pixelify Sans', sans-serif;
+        }
+
+        /* --- UNIKÁTNÍ POZADÍ PRO JEDNOTLIVÉ HRY --- */
+        
+        #game-1-container {
+            background-image: url('pozadi_prvni_hra.jpeg'); 
+        }
+
+        #game-2-container {
+            background-image: url('pozadi_druha_hra.jpeg'); /* Např. nějaký asfalt nebo garážová vrata */
+        }
+
+         #game-3-container {
+            background-image: url('pozadi_treti_hra.jpeg'); 
+        }
+
+        #game-4-container {
+            background-image: url('pozadi_ctvrta_hra.jpeg');
+
+        }
+
+        #game-6-container {
+            background-image:url('pozadi_sesta_hra.jpeg');
+        }
+
+        #game-7-container {
+            background-image:url('pozadi_sedma_hra.jpeg');
+        }
+
+        #game-10-container {
+            background-image:url('pozadi_desata_hra.jpeg');
+        }
+
+        #game-11-container {
+            background-image:url('pozadi_jedenacta_hra.jpeg');
+        }
+
+        #game-12-container {
+            background-image:url('pozadi_dvanacta_hra.jpeg');
+        }
+
+         #game-13-container {
+            background-image:url('pozadi_trinacta_hra.jpeg');
+        }
+       
+
+        /* --- STAV SPLNĚNÍ V DENÍKU --- */
+        .game-status-badge {
+            text-align: center;
+            margin-top: 8px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 9px;
+            color: #10b981; /* Svěží zelená barva */
+            text-shadow: 1px 1px 0px #1e3a1f;
+        }
+
+        .inventory-board {
+            background-color: #dcb37b;
+            border: 6px solid #4a3018;
+            padding: 30px;
+            width: 700px;
+            box-shadow: 10px 10px 0px rgba(0,0,0,0.5);
+            color: #3e2723;
+        }
+
+        .game-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 20px; text-align: center; margin-top: 0;
+        }
+        .game-subtitle { text-align: center; font-size: 18px; margin-bottom: 25px; }
+
+        .stats-panel {
+            background-color: #f4dca2;
+            border: 4px solid #c29d62;
+            padding: 15px; margin-bottom: 20px;
+        }
+
+        .stat-row { display: flex; align-items: center; margin-bottom: 10px; font-size: 18px; }
+        .stat-row span { width: 250px; font-weight: bold; }
+        
+        .bar-bg {
+            flex-grow: 1; height: 20px;
+            background-color: #333; border: 2px solid #222;
+        }
+        .bar-fill { height: 100%; transition: width 0.3s ease, background-color 0.3s ease; }
+
+        .items-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* Dva sloupce vedle sebe */
+            gap: 10px;
+            max-height: 250px;
+            overflow-y: auto;
+            background-color: rgba(0,0,0,0.1);
+            padding: 10px; border: 2px inset #4a3018;
+        }
+
+        .item-label {
+            display: flex; align-items: center;
+            font-size: 16px; cursor: pointer; padding: 5px;
+        }
+        .item-label input { margin-right: 10px; transform: scale(1.5); cursor: pointer; }
+        .item-label:hover { background-color: rgba(255,255,255,0.3); }
+
+        /* NOVÉ: Vzhled pro zadávání počtu kusů oblečení */
+        .item-label input[type="number"] {
+            width: 45px;
+            margin-right: 10px;
+            font-family: 'Pixelify Sans', sans-serif;
+            font-size: 16px;
+            border: 2px solid #4a3018;
+            background: #f4dca2;
+            text-align: center;
+            outline: none;
+        }
+
+        /* --- KARTY AUT V GARÁŽI --- */
+        .car-card {
+            border: 4px solid #4a3018;
+            background: #f4dca2;
+            padding: 15px;
+            width: 140px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            opacity: 0.6;
+        }
+        .car-card:hover {
+            transform: translateY(-5px);
+        }
+        .car-card.selected {
+            opacity: 1;
+            background: #fbbf24;
+            border-color: #b45309;
+            box-shadow: 0px 0px 15px rgba(251, 191, 36, 0.6);
+        }
+
+        /* --- GARÁŽOVÝ STYL (HRA 2) --- */
+        
+        /* Obal pro menu garáže */
+        .garage-board {
+            background-color: #2b2b2b; /* Tmavý beton */
+            border: 6px solid #eab308; /* Žlutá varovná barva jako na silnici */
+            box-shadow: 15px 15px 0px rgba(0,0,0,0.8);
+            color: #f1f5f9;
+            width: 850px;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Pixelify Sans', sans-serif;
+        }
+
+        .garage-title {
+            font-family: 'Press Start 2P', cursive;
+            color: #eab308;
+            text-shadow: 4px 4px 0px #000;
+            margin-top: 0;
+            font-size: 24px;
+        }
+
+        /* Parkovací místa (Karty aut) */
+        .car-card {
+            border: 4px dashed #64748b; /* Čáry parkovacího místa */
+            background: #1e293b;
+            padding: 20px;
+            width: 180px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .car-card:hover {
+            background: #334155;
+            transform: translateY(-5px);
+        }
+        .car-card.selected {
+            background: #475569;
+            border: 4px solid #eab308; /* Zvýraznění vybraného místa */
+            box-shadow: 0px 0px 20px rgba(234, 179, 8, 0.5);
+        }
+        
+        /* Obrázky tvých aut v menu */
+        .car-img-preview {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            image-rendering: pixelated;
+            margin-bottom: 15px;
+            filter: drop-shadow(4px 4px 2px rgba(0,0,0,0.5));
+        }
+
+        /* --- FULLSCREEN HERNÍ PLÁTNO --- */
+        #parking-game-board {
+            width: 100vw;
+            height: 100vh;
+            background-color: #1e1e1e;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        #parkingCanvas {
+            width: 100%;
+            height: 100%;
+            /* Tady si pak můžeš dát obrázek asfaltu jako pozadí */
+            background-color: #333; 
+            display: block;
+        }
+
+        /* Prvky, které "plavou" nad fullscreen hrou (tlačítka, texty) */
+        .canvas-ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none; /* Aby šlo klikat skrz na hru, kromě tlačítek */
+        }
+        .canvas-ui-layer button {
+            pointer-events: auto; /* Tlačítka musí být klikatelná */
+        }
+
+
+        /* --- FINÁLNÍ PROMÍTÁNÍ (ČERNÁ OBRAZOVKA) --- */
+#finale-screen {
+    position: fixed; inset: 0; z-index: 100005; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 36%, #1f2748 0%, #0d1124 52%, #05060d 100%);
+    color: #f3e9d2;
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    padding: 30px; text-align: center; box-sizing: border-box;
+    opacity: 0; transition: opacity 1.5s ease;
+}
+#finale-screen.active { opacity: 1; }
+
+/* sníh – dvě vrstvy, každá jinak velká a rychlá */
+#finale-screen::before, #finale-screen::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-repeat: repeat;
+}
+#finale-screen::before {
+    background-image:
+        radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,.55), transparent),
+        radial-gradient(1.5px 1.5px at 90px 120px, rgba(255,255,255,.4), transparent),
+        radial-gradient(2.5px 2.5px at 160px 60px, rgba(255,255,255,.5), transparent),
+        radial-gradient(1.5px 1.5px at 220px 180px, rgba(255,255,255,.35), transparent);
+    background-size: 260px 220px;
+    animation: finale-snow-a 26s linear infinite;
+}
+#finale-screen::after {
+    background-image:
+        radial-gradient(1.5px 1.5px at 50px 70px, rgba(255,255,255,.3), transparent),
+        radial-gradient(2px 2px at 140px 190px, rgba(255,255,255,.35), transparent),
+        radial-gradient(1px 1px at 310px 110px, rgba(255,255,255,.3), transparent);
+    background-size: 380px 300px;
+    animation: finale-snow-b 40s linear infinite;
+}
+@keyframes finale-snow-a { to { background-position: -50px 220px; } }
+@keyframes finale-snow-b { to { background-position: 60px 300px; } }
+
+/* teplé světlo lampy za fotkou */
+#finale-glow {
+    position: absolute; left: 50%; top: 36%; width: min(720px, 120vw); height: min(520px, 70vh);
+    transform: translate(-50%, -50%); pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(232,165,75,.17) 0%, rgba(232,165,75,0) 68%);
+}
+
+#finale-photo-wrap {
+    position: relative; z-index: 1;
+    height: 45vh; max-height: 360px; margin-bottom: 34px;
+    display: flex; justify-content: center; align-items: center;
+}
+#finale-photo-wrap::before {   /* kousek pásky nad fotkou */
+    content: ""; position: absolute; top: -9px; left: 50%; z-index: 2;
+    width: 88px; height: 24px; margin-left: -44px; transform: rotate(-3deg);
+    background: rgba(226,196,138,.6); box-shadow: 0 1px 3px rgba(0,0,0,.35);
+    opacity: 0; transition: opacity .8s ease;
+}
+#finale-photo-wrap:has(#finale-photo.show)::before { opacity: 1; }
+#finale-photo {
+    max-height: 100%; max-width: 85vw; border-radius: 3px;
+    border: 10px solid #f6efdf; border-bottom-width: 34px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.25);
+    opacity: 0; transform: scale(.95) rotate(var(--tilt, -1.6deg));
+    transition: opacity .9s ease, transform 1.4s cubic-bezier(.2,.7,.2,1);
+    object-fit: contain;
+}
+#finale-photo.show { opacity: 1; transform: scale(1) rotate(var(--tilt, -1.6deg)); }
+
+#finale-subtitle {
+    position: relative; z-index: 1;
+    max-width: 680px; min-height: 120px;
+    font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    font-size: clamp(19px, 2.5vw, 26px); line-height: 1.6; letter-spacing: .01em;
+    color: #f3e9d2; text-shadow: 0 2px 14px rgba(0,0,0,.65);
+    opacity: 0; transform: translateY(8px);
+    transition: opacity .55s ease, transform .55s ease;
+}
+#finale-subtitle.show { opacity: 1; transform: translateY(0); }
+
+#finale-progress {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: rgba(243,233,210,.08);
+}
+#finale-progress span {
+    display: block; height: 100%; width: 0;
+    background: linear-gradient(90deg, rgba(232,165,75,.35), #e8a54b);
+    transition: width .3s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+    #finale-screen::before, #finale-screen::after { animation: none; }
+    #finale-photo, #finale-subtitle { transition: opacity .4s ease; transform: none; }
+    #finale-photo.show { transform: rotate(var(--tilt, -1.6deg)); }
+}
+
+/* --- POSLEDNÍ DVOJSTRÁNKA: KOLÁŽ --- */
+#finale-right-page {
+    opacity: 0; transition: opacity 1.5s ease;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; padding: 15px; box-sizing: border-box;
+}
+#finale-right-page.unlocked { opacity: 1; }
+
+.finale-heading {
+    font-family: 'Pixelify Sans', sans-serif; font-size: 26px;
+    color: #9a5a1c; margin: 0 0 15px 0; text-align: center;
+}
+.photo-collage {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+    width: 100%; max-width: 340px;
+}
+.photo-collage img {
+    width: 100%; aspect-ratio: 4/3; object-fit: cover;
+    border: 4px solid #fff; border-bottom-width: 14px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    transition: transform 0.25s ease;
+}
+.photo-collage img:nth-child(odd) { transform: rotate(-2.5deg); }
+.photo-collage img:nth-child(even) { transform: rotate(2.5deg); }
+.photo-collage img:hover { transform: scale(1.08) rotate(0deg); z-index: 2; }
+    </style>
+</head>
+<body>
+    
+    <!-- Vrstva pozadí, na kterou zoomujeme -->
+    <div id="main-bg"></div>
+
+    <!-- 1. INTRO OBRAZOVKA (Vysoko nad vším, pak zmizí) -->
+    <div id="intro-screen"> 
+        
+        <div id="scene-unreal" class="full-scene" style="opacity: 1;">
+            <img src="pozadi_un_engine.png" alt="Unreal Logo" class="intro-logo">
+            <h1 class="unreal-text">UNREAL ENGINE</h1>
+        </div>
+        
+        <div id="scene-nik" class="full-scene" style="opacity: 0; pointer-events: none;">
+            <div id="nik-bg" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url('pozadi_nik.png'); background-size: cover; background-position: center; transition: opacity 1.5s ease; z-index: -1;"></div>
+            <img src="nik_logo.png" alt="Nik's Logo" class="intro-logo">
+            <h1 class="niks-text">NIK'S PRODUCTION</h1>
+        </div>
+        
+        <div id="scene-loading" class="full-scene" style="opacity: 0; pointer-events: none;">
+            <div class="loading-box">
+                <div class="loading-bar"></div>
+            </div>
+            <p id="error-msg" style="display: none; color: #ff5555; margin-top: 15px; font-weight: bold; font-family: monospace; font-size: 20px;">ERROR: SYSTEM STUCK</p>
+            
+            <div id="typing-indicator" style="display: none;">
+                <span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>
+            </div>
+
+            <div id="stardew-dialogue" style="opacity: 0; transition: opacity 0.5s ease; pointer-events: none;">
+                <img src="stardew_dialogue.png" alt="Dialog" id="dialogue-bg-image">
+                <div id="dialogue-text-area"></div>
+                <button id="next-btn" class="mc-btn" style="display: none; width: 140px !important; position: absolute; bottom: 35px; right: 500px; padding: 10px 0; font-size: 22px; z-index: 10; text-align: center; line-height: 1;" onclick="nextPage()">Dále &gt;</button>
+                <button id="continue-btn" class="mc-btn" style="display: none; width: 140px !important; position: absolute; bottom: 35px; right: 500px; padding: 10px 0; font-size: 22px; z-index: 10; text-align: center; line-height: 1;" onclick="endIntro()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. HLAVNÍ MENU (Pod intrem, klikatelné až intro zmizí) -->
+    <div class="menu-container">
+        <button class="mc-btn" onclick="openStory()">Deník</button>
+       <button class="mc-btn" onclick="openCatRoom()">Kočička na stole</button>
+        <button id="secret-menu-btn" class="mc-btn locked-btn" onclick="openSecretRoom()">[ ZAMČENO, počkej si ]</button>
+    </div>
+
+   <!-- 3. OBRAZOVKA KNIHY (Objeví se po zoomu) -->
+    <!-- KOČIČÍ KOUTEK -->
+<div id="cat-room-screen" style="position: fixed; inset: 0; z-index: 60; display: none; opacity: 0; transition: opacity 1.2s ease;">
+    <iframe id="cat-room-iframe" src="" style="width: 100vw; height: 100vh; border: none;"></iframe>
+</div>
+
+<!-- POSLEDNÍ TAJNÁ OBRAZOVKA (SÍŇ SLÁVY & ASCII VESMÍR) -->
+<div id="secret-screen" style="position: fixed; inset: 0; z-index: 70; display: none; opacity: 0; transition: opacity 1s ease;">
+    <iframe id="secret-iframe" src="" style="width: 100vw; height: 100vh; border: none;"></iframe>
+</div>
+    <div id="story-screen">
+        <div id="book-container">
+            
+            <!-- Tlačítko Zpět (Zůstává) -->
+            <button class="mc-btn" style="position: absolute; top: -20px; right: -40px; width: 120px; padding: 10px; z-index: 100;" onclick="closeStory()">Zpět</button>
+
+            <!-- 3D Prostor pro stránky -->
+           <!-- 3D Prostor pro stránky -->
+          <!-- 3D Prostor pro stránky -->
+            <div class="book-scene">
+                
+                <!-- Statická poslední strana (Konec knihy) -->
+                <div class="page static-right" style="z-index: 0;">
+
+                    <!-- FINÁLE - PRAVÁ STRANA (KOLÁŽ) -->
+<div id="finale-right-page" style="display: none;">
+    <h2 class="finale-heading">Všechno nejlepšííí 🎉</h2>
+    <div class="photo-collage">
+        <img src="kolaz1.jpg" alt="Vzpomínka 1">
+        <img src="kolaz2.jpg" alt="Vzpomínka 2">
+        <img src="kolaz3.jpg" alt="Vzpomínka 3">
+        <img src="kolaz4.jpg" alt="Vzpomínka 4">
+    </div>
+    <h2 class="finale-heading"><br>Mám tě moc rád </h2>
+</div>
+                </div>
+
+                <!-- LIST 7: 4. Leden a 5. Leden -->
+                <div class="page turning-page" id="sheet-7" style="z-index: 1;">
+                    <div class="page-face page-front" onclick="turnNext(7)">
+                        <h2 class="book-title">4. Leden</h2>
+                        <div class="minigame-wrapper" id="game-12" onclick="event.stopPropagation(); startMinigame(12)">
+                            <img src="ikona_hry_12.png" class="minigame-img" alt="Hra 12">
+                        </div>
+                        <!-- HRA 12 - 4. Ledna -->
+                        <div id="achiev-12" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 KONEC KAPITALISMU
+                        </div>
+                        <div id="status-12" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Pokořeno
+                        </div>
+                    </div>
+                    <div class="page-face page-back" onclick="turnPrev(7)">
+                        <h2 class="book-title">5. Leden</h2>
+                        <div class="minigame-wrapper" id="game-13" onclick="event.stopPropagation(); startMinigame(13)">
+                            <img src="ikona_hry_13.png" class="minigame-img" alt="Finále">
+                        </div>
+                        <!-- FINÁLE - LEVÁ STRANA (5. Ledna) -->
+<div id="achiev-13" class="achievement-badge" style="display: none; font-size: 13px;">
+    🏆 VŠECHNO NEJLEPŠÍ, HANI!
+</div>
+<div id="status-13" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+    ✓ Deník dokončen
+</div>
+<button id="close-diary-btn" class="mc-btn" style="display: none; margin-top: 25px;" onclick="event.stopPropagation(); closeDiaryToMenu()">
+    Zavřít deník
+</button>
+                    </div>
+                </div>
+
+                <!-- LIST 6: 2. Leden a 3. Leden -->
+                <div class="page turning-page" id="sheet-6" style="z-index: 2;">
+                    <div class="page-face page-front" onclick="turnNext(6)">
+                        <h2 class="book-title">2. Leden</h2>
+                        <div class="minigame-wrapper" id="game-10" onclick="event.stopPropagation(); startMinigame(10)">
+                            <img src="ikona_hry_10.png" class="minigame-img" alt="Hra 10">
+                        </div>
+                        
+                        <!-- PŘIDÁNO: Skrytý achievement a status -->
+                        <div id="achiev-10" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 ČISTÝ KONTO (další fotbalový slang)
+                        </div>
+                        <div id="status-10" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Odehráno
+                        </div>
+                    </div>
+                    <div class="page-face page-back" onclick="turnPrev(6)">
+                        <h2 class="book-title">3. Leden</h2>
+                        <div class="minigame-wrapper" id="game-11" onclick="event.stopPropagation(); startMinigame(11)">
+                            <img src="ikona_hry_11.png" class="minigame-img" alt="Hra 11">
+                        </div>
+
+                        <!-- HRA 11 - 3. Ledna -->
+                        <div id="achiev-11" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 OBJEVITELKA FILIPÍN
+                        </div>
+                        <div id="status-11" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Naplánováno
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIST 5: 31. Prosinec a 1. Leden -->
+                <div class="page turning-page" id="sheet-5" style="z-index: 3;">
+                    <div class="page-face page-front" onclick="turnNext(5)">
+                        <h2 class="book-title">31. Prosinec</h2>
+                        <div class="minigame-wrapper" id="game-8" onclick="event.stopPropagation(); showSilvestrMessage()">
+                            <img src="ikona_hry_8.png" class="minigame-img" alt="Silvestr">
+                        </div>
+                        
+                        <!-- PŘIDÁNO: Odznáček za achievement -->
+                        <div id="achiev-8" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 2027
+                        </div>
+                        <div id="status-8" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Přečteno
+                        </div>
+                    </div>
+                    <div class="page-face page-back" onclick="turnPrev(5)">
+                        <h2 class="book-title">1. Leden</h2>
+                        <div class="minigame-wrapper" id="game-9" onclick="event.stopPropagation(); startMinigame(9)">
+                            <img src="ikona_hry_9.png" class="minigame-img" alt="Hra 9">
+                        </div>
+                        
+                        <!-- PŘIDÁNO: Texty pro Wordle -->
+                        <div id="achiev-9" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 NOVOROČNÍ WORLDE
+                        </div>
+                        <div id="status-9" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Uhodnuto
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIST 4: 29. Prosinec a 30. Prosinec -->
+                <div class="page turning-page" id="sheet-4" style="z-index: 4;">
+                    <div class="page-face page-front" onclick="turnNext(4)">
+                        <h2 class="book-title">29. Prosinec</h2>
+                        <div class="minigame-wrapper" id="game-6" onclick="event.stopPropagation(); startMinigame(6)">
+                            <img src="ikona_hry_6.png" class="minigame-img" alt="Hra 6">
+                        </div>
+
+                        <div id="achiev-6" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 ŽÁDNEJ ORIGINÁLNÍ NÁZEV
+                        </div>
+                        <div id="status-6" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Uběhnuto
+                        </div>
+                    </div>
+                    <div class="page-face page-back" onclick="turnPrev(4)">
+                        <h2 class="book-title">30. Prosinec</h2>
+                        <div class="minigame-wrapper" id="game-7" onclick="event.stopPropagation(); startMinigame(7)">
+                            <img src="ikona_hry_7.png" class="minigame-img" alt="Hra 7">
+                        </div>
+                        
+                        <!-- Skrytý achievement a status pro Hru 7 -->
+                        <div id="achiev-7" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 JSI V TOM LEPŠÍ NEŽ JÁ NO 🙄 
+                        </div>
+                        <div id="status-7" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Vyluštěno
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIST 3: 27. Prosinec a 28. Prosinec -->
+                <div class="page turning-page" id="sheet-3" style="z-index: 5;">
+                    <div class="page-face page-front" onclick="turnNext(3)"> <!-- Nebo jaké číslo stránky to bude -->
+    <h2 class="book-title">27. Prosinec</h2>
+    
+    <div class="minigame-wrapper" id="game-4" onclick="event.stopPropagation(); startMinigame(4)">
+        <img src="ikona_hry_4.png" class="minigame-img" alt="Hra 4">
+    </div>
+    
+    <!-- Skrytý achievement a status pro Hru 4 -->
+    <div id="achiev-4" class="achievement-badge" style="display: none; font-size: 13px">
+        🏆 GPSka
+    </div>
+    <div id="status-4" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+        ✓ Procestováno
+    </div>
+</div>
+                    <div class="page-face page-back" onclick="turnPrev(3)">
+                        <h2 class="book-title">28. Prosinec</h2>
+                        <div class="minigame-wrapper" id="game-5" onclick="event.stopPropagation(); startMinigame(5)">
+                            <img src="ikona_hry_5.png" class="minigame-img" alt="Hra 5">
+                        </div>
+                        
+                        <!-- PŘIDÁNO PRO TETRIS -->
+                        <div id="achiev-5" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 KOSTIČKOVANÁ
+                        </div>
+                        <div id="status-5" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Přežito
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIST 2: 25. Prosinec a 26. Prosinec -->
+                <div class="page turning-page" id="sheet-2" style="z-index: 6;">
+                    <div class="page-face page-front" onclick="turnNext(2)">
+                    <h2 class="book-title">25. Prosinec</h2>
+                    <div class="minigame-wrapper" id="game-2" onclick="event.stopPropagation(); startMinigame(2)">
+                        <img src="ikona_hry_2.png" class="minigame-img" alt="Hra 2">
+                    </div>
+                    
+                    <!-- NOVÉ: Skrytý achievement a status pro Hru 2 -->
+                    <div id="achiev-2" class="achievement-badge" style="display: none; font-size: 13px">
+                        🏆 PARKMASTER
+                    </div>
+                    <div id="status-2" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                        ✓ Zaparkováno
+                    </div>
+                </div>
+                    <div class="page-face page-back" onclick="turnPrev(2)">
+                        <h2 class="book-title">26. Prosinec</h2>
+                        <div class="minigame-wrapper" id="game-3" onclick="event.stopPropagation(); startMinigame(3)">
+                            <img src="ikona_hry_3.png" class="minigame-img" alt="Hra 3">
+                        </div>
+                        
+                        <!-- NOVÉ: Skrytý achievement a status pro Hru 3 -->
+                        <div id="achiev-3" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 STARGAZER
+                        </div>
+                        <div id="status-3" class="game-status-badge" style="display: none; font-size: 11px; margin-top: 15px;">
+                            ✓ Zmapováno
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIST 1: Úvod a 24. Prosinec -->
+                <div class="page turning-page" id="sheet-1" style="z-index: 7;">
+                    <div class="page-face page-front" onclick="turnNext(1)">
+                        <h2 class="book-title"></h2>
+                        <p class="book-text">Žádný větší pravidla tu nejsou, všechno se dozvíš za běhu. Nezapomeň se mi jen postarat o kočku? kocoura? kdo ví, ale bude mít radost, když ho pohladíš, tak abys na to nezapomněla některý den, přijdeš pak o odměny 🙂‍↕️<br><br>
+                            Budu si taky testovat tvoji trpělivost, vím jak na tom jsi viď
+                       
+                    </div>
+                    <div class="page-face page-back" onclick="turnPrev(1)">
+                        <h2 class="book-title">24. Prosinec</h2>
+                        <div class="minigame-wrapper" id="game-1" onclick="event.stopPropagation(); startMinigame(1)">
+                            <img src="ikona_hry_1.png" class="minigame-img" alt="Hra 1">
+                        </div>
+                        
+                        <!-- NOVÉ: Skrytý achievement, který se ukáže po Ranku S -->
+                        <div id="achiev-1" class="achievement-badge" style="display: none; font-size: 13px">
+                            🏆 MISTR SEZNAM
+                        </div>
+                     <!-- NOVÉ: STATUS DOKONČENÍ A ZNÁMKA -->
+                        <div id="status-1" class="game-status-badge" style="display: none; font-size: 13px">
+                            ✓ Splněno (Rank: <span id="rank-badge-1">?</span>)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIST 0: Předmluva (úplně první list knihy) -->
+<div class="page turning-page" id="sheet-0" style="z-index: 8;">
+    <div class="page-face page-front" onclick="turnNext(0)">
+        <h2 class="book-title">Úvod</h2>
+        <div class="book-scroll-area" onclick="event.stopPropagation()">
+            <p class="book-text" style="font-size: 24px;">
+                Ahoj Haniiiii 🫶 Vítej v tvém (dalším) deníkuu. Vím, že si je ráda píšeš, tak pro tebe mám ještě jeden další. Postupně se jím budeš moct proklikávat (stačí vždycky kliknou na tu stranu, kam chceš přetočit stránku), zatím bys měla mít otevřený jen 24. prosinec (snad). A jestli ne, tak už to asi vzdávám 😂.
+            </p>
+        </div>
+    </div>
+    <div class="page-face page-back" onclick="turnPrev(0)">
+        <h2 class="book-title">     </h2>
+        <div class="book-scroll-area" onclick="event.stopPropagation()">
+            <p class="book-text" style="font-size: 24px;">
+                Zároveň doufám, že si co nejvíce užíváš vánoční svátky, konkrétně štědrý den. Vím, že to není zrovna svátek, který byste slavili, i přesto si ale přeju, abyste měli večer plný klidu, dobré nálady, hlavně jídla pochopitelně a taky i nějakých fajn dárků <br><br>
+                A snad si i užiješ tohleto cosi, co jsem tu spackal<br>Mám tě moc rád</p>
+            </p>
+        </div>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+
+            <!-- 4. MINIHRY (Skryté kontejnery) -->
+    
+  <!-- HRA 1: ORGANIZACE KROSNY -->
+    <div id="game-1-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999;">
+        
+        <!-- NOVÉ: ÚVODNÍ OKÉNKO S PRAVIDLY -->
+        <div id="game-1-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 700px;">
+            <h2 class="game-title" style="margin-bottom: 20px;">Pravidla první hry</h2>
+            <p class="book-text" style="font-size: 17px; line-height: 1.6; text-align: left;">
+                Tak jooo, tohle je prví "minihra" nebo jak to nazývat. A čím jiným začít, než se vytvářením seznamu viď, protože kdo jiný by měl tuhle hru zvládnout lépe než ty. <br><br>
+                V podstatě budeš mít za úkol něco, co už jsi jednou zvládla, takže pochybuji o tom, že bys teď snad s tím měla mít problém vid. <br>
+                Budeš vytvářet seznam věci co si sbalit sebou na cestu do Slovenska do hor, jako když jsme jeli my, stačí si hlídat následující pravidla: <br>
+                • Hlídej si přehnanou váhu <br>
+                • Snaž se být ekonomická (tj ber to tak, že bys všechny věci kupovala na novo) <br>
+                • Ale komfort taky hraje nějakou roli !! <br>
+                • Jedná se o 4 denní výlet ju, věci co bys měla na sobě pochopitelně balit do krosny nebudeš <br><br>
+                Statistiky a tvůj výsledek uvidíš po vyhodnoceníí <br>
+                ((Mimochodem je fakt těžký balancovat, aby ty texty prostě nezněly tak strašně nepřirozeně a "trapně" a zároveň předaly ty informace, tak se omlouvám, že to občas zní tak blbě))
+            </p>
+            <button class="mc-btn" style="margin-top: 25px;" onclick="startGame1Play()">Začít</button>
+        </div>
+
+        <!-- SAMOTNÁ HRACÍ DESKA (na začátku musí mít display: none) -->
+        <div class="inventory-board" id="game-1-board" style="position: relative; display: none;">
+            <!-- ... tady už pokračuje to tvoje červené tlačítko X a zbytek batohu ... -->
+            
+            <!-- NOVÉ: Záchranný křížek pro okamžitý návrat do deníku -->
+            <button onclick="closeMinigame(1)" style="position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #4a3018; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px;">X</button>
+            <h2 class="game-title">Sbal krosnu na Slovensko</h2>
+            <p class="game-subtitle">Vyber výbavu ze seznamu</p>
+            
+            <!-- Statistiky (Progress bary) -->
+            <div class="stats-panel" id="stats-panel" style="display: none;">
+                <div class="stat-row">
+                    <span>Váha: <span id="val-weight">0</span>/15 kg</span>
+                    <div class="bar-bg"><div id="bar-weight" class="bar-fill" style="width: 0%; background-color: #ffaa00;"></div></div>
+                </div>
+                <div class="stat-row">
+                    <span>Cena: <span id="val-cost">0</span>/20000 Kč</span>
+                    <div class="bar-bg"><div id="bar-cost" class="bar-fill" style="width: 0%; background-color: #6a7a30;"></div></div>
+                </div>
+                <div class="stat-row">
+                    <span>Komfort: <span id="val-comfort">0</span> bodů</span>
+                    <div class="bar-bg"><div id="bar-comfort" class="bar-fill" style="width: 0%; background-color: #3b82f6;"></div></div>
+                </div>
+            </div>
+
+            <!-- Seznam věcí ke křížkování -->
+            <div class="items-list" id="inventory-items">
+                <!-- Javascript sem vygeneruje checkboxy -->
+            </div>
+
+            <!-- Tlačítko pro vyhodnocení -->
+            <button class="mc-btn" style="margin-top: 20px;" onclick="evaluatePacking()">Vyhodnotit</button>
+
+            <!-- Výsledek a návrat -->
+            <div id="packing-result" style="display: none; margin-top: 15px; text-align: center;">
+                <h3 id="rank-text" style="font-size: 30px; margin: 10px 0;">Rank: ?</h3>
+                <p id="rank-desc" style="font-size: 16px; margin-bottom: 20px;"></p>
+                <button class="mc-btn" id="btn-return-book" style="display: none; padding: 10px; font-size: 14px;" onclick="closeMinigame(1)">Zpět do deníku</button>
+            </div>
+        </div>
+    </div>
+
+<!-- HRA 2: PARKOVACÍ SIMULÁTOR -->
+    <div id="game-2-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999;">
+        
+    <div id="game-2-intro-modal" class="garage-board" style="position: relative; text-align: center; max-width: 700px; z-index: 100001;">
+            <h2 class="garage-title" style="margin-bottom: 20px;">Disclaimer</h2>
+            <p style="font-family: 'Pixelify Sans', sans-serif; font-size: 18px; line-height: 1.6; text-align: left; color: #f1f5f9;">
+                Předtím, než se pustíš do druhé hry se musím přiznat, že jsem se tu pustil do hoooodně náročný minihry a bohužel ji sám nezvládnul, tedy je zde do značné míry užita umělá inteligence<br><br>
+                Mně samotnému se to nelíbí, ale ty iterace a fyzika už byla tak náročná, že bych se z toho zbláznil (což se i stalo 😀), proto se za to chci moc omluvit. Pro příště jsem se každopádně poučil a zůstanu tak u jednodušších her.<br><br>
+                Hrát toto pochopitelně nemusíš, pokud nebudeš chtít ju. <br> Ještě jednou se za to omlouvám, Nik <br><br> PS: Pokud se rozhodneš si to zahrát, doporučuji zkontrolovat si zvuk, hra ho má naprogramovaný, tak ať ti to někde nezačne hrát
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #eab308; color: #000; border-color: #ca8a04; font-weight: bold;" onclick="startGame2Play()">Začít</button>
+        </div>
+
+        <!-- Tlačítko pro předčasné ukončení (Skryté během intra) -->
+        <button id="game-2-close-btn" onclick="closeMinigame(2)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <!-- Samotná hra (Skrytá během intra, bez zdroje, aby se nenačítala předčasně) -->
+        <iframe id="game-2-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: #0b0f17;"></iframe>
+        
+    </div>
+
+    <!-- HRA 3: VESMÍRNÁ OBLOHA -->
+    <div id="game-3-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999;">
+        
+        <!-- ÚVODNÍ OKÉNKO S VYSVĚTLENÍM (Vesmírný styl) -->
+        <div id="game-3-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 700px; z-index: 100001; background-color: #010208; border-color: #3b82f6; color: #e2e8f0; box-shadow: 0 0 30px rgba(59, 130, 246, 0.4);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #fbbf24;">Vesmír</h2>
+            <p style="font-family: 'Pixelify Sans', sans-serif; font-size: 18px; line-height: 1.6; text-align: left;">
+                Ahoj haniii, jsem rád, že i dneska sis udělala čas na další "hruu". Upřímně nevím, jestli tyhle začátky ti v krátkém časovém rozmezí nebudou připadat cyklický, ale jak tu jednu hru dělám kolem týdnu-dvou, tak vždycky zapomenu, co jsem psal a doufám, že nemelu uplný blbosti 😂, tak to kdyžtak prosím toleruj <br><br>
+                Každopádně dneska se budeš hrabat ve vesmiruuu, takže to pro tebe určitě nebude nic těžkého viď, a třeba se i dozvíš něco novéhoo<br><br>
+                Tvým úkolem bude hledat různá souhvězdí, tak si to aspoň trochu připomeneš z těch perseid viď. Budeš mít k dispozici hvězářský deník, podle kterého bys snad měla všechny najíít
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #3b82f6; color: #fff; border-color: #1e3a8a;" onclick="startGame3Play()">Začít</button>
+        </div>
+
+        <!-- Tlačítko pro předčasné ukončení -->
+        <button id="game-3-close-btn" onclick="closeMinigame(3)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <!-- Iframe hry -->
+        <iframe id="game-3-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: #010208;"></iframe>
+        
+    </div>
+
+    <!-- HRA 4: GEOGUESSR -->
+    <div id="game-4-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999;">
+        
+       <!-- ÚVODNÍ OKÉNKO S PRAVIDLY -->
+        <div id="game-4-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 700px; z-index: 100001; background-color: #292524; border-color: #16a34a; color: #e2e8f0; box-shadow: 0 0 30px rgba(22, 163, 74, 0.4);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #86efac;">Naše cesty</h2>
+            <p style="font-family: 'Pixelify Sans', sans-serif; font-size: 18px; line-height: 1.6; text-align: left;">
+                Ahoj Haniii<br><br>
+                Dneska tě v tom nechám trochu potrápit (snad)😀, zahraješ si prostě klasickýho Geouguessra. A protože vím, jak úžasný tvoje orientační schopnosti jsou, trochu ti to ulehčím, neboj<br><br>
+                Budeš tam mít jen lokace, na kterých jsme spolu my dva byli, takže bys to zvládnout mohla viď. Zase ať to neni moc jednoduchý, budou to jenom fotky a nikam se nebudeš moct pohybovat <br> 
+                Přeju hodně štěstíí
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #16a34a; color: #fff; border-color: #14532d;" onclick="startGame4Play()">Začít</button>
+        </div>
+
+        <!-- Tlačítko pro předčasné ukončení -->
+        <button id="game-4-close-btn" onclick="closeMinigame(4)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <!-- Iframe hry (ze začátku skrytý, dokud neklikne na Začít) -->
+        <iframe id="game-4-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: #1e293b;"></iframe>
+    </div>
+
+    <!-- HRA 5: TETRIS (28. Leden) -->
+    <div id="game-5-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999; background-color: #111;">
+        
+        <div id="game-5-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 700px; z-index: 100001; background-color: #222; border-color: #555; color: #eee; box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #3b82f6; font-family: 'Press Start 2P', cursive;">Tetris 😀</h2>
+            <p style="font-family: 'Pixelify Sans', sans-serif; font-size: 18px; line-height: 1.6; text-align: left;">
+                Zaujalo mě, jak jsi říkala, že jsi jako malá hrála klasickej tetris, tak co lepšího si nezkusit než právě tetris<br><br>
+                Je to dneska spíš taková odpočinková hra, k splnění je třeba fakt minimum, takže neočekávám, že s tím budeš mít problém, ale můžeš tak zkusit nahrát co nejvíc, v dlouhých večerech místo učení třeba 😀<br><br>
+                Pak si schválně můžeme porovnat skóre (to ti ale pochopitelně řeknu až potom, co mi to řekneš ty 😂)
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #3b82f6; color: #fff; border-color: #1d4ed8; font-family: 'Press Start 2P', cursive; font-size: 12px;" onclick="startGame5Play()">Spustit hru</button>
+        </div>
+
+        <button id="game-5-close-btn" onclick="closeMinigame(5)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <iframe id="game-5-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: transparent;"></iframe>
+    </div>
+
+    <!-- HRA 6: TATRY SURFERS (29. Prosinec) -->
+    <div id="game-6-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999; background-color: #0f172a;">
+        
+        <div id="game-6-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 650px; z-index: 100001; background-color: #1e293b; border-color: #22c55e; color: #f8fafc; box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #facc15;">Subway Surf Tatry Edition</h2>
+            <p style="font-family: 'Pixelify Sans', sans-serif; font-size: 18px; line-height: 1.6; text-align: left;">
+                Kdo by to řekl, že implementace takovýhle hry zabere takovýho času 🙃<br><br>
+                No pravidla hry určitě znáš, prostě v podstatě běžíš, nic víc, nic míň. Musís nasbírat nějakej počet dřevěných hříbků a zároven uběhnout pár metrů, už si nepamatuju kolik, ale určitě to zvládneš<br><br>
+                Co ještě by se ti mohlo hodit, joooo, bacha na důchodce, znáš se 😀 
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #22c55e; color: #052e16; border-color: #15803d;" onclick="startGame6Play()">Vyrazit na stezku</button>
+        </div>
+
+        <button id="game-6-close-btn" onclick="closeMinigame(6)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <iframe id="game-6-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: transparent;"></iframe>
+    </div>
+    <!-- HRA 7: SUDOKU (30. Prosinec) -->
+    <div id="game-7-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999;">
+        
+        <!-- ÚVODNÍ OKÉNKO -->
+        <div id="game-7-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 700px; z-index: 100001; background-color: #2a2a2a; border-color: #eab308; color: #f1f5f9; box-shadow: 0 0 30px rgba(234, 179, 8, 0.4);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #fde047;">Jako do tater</h2>
+            <p style="font-family: 'Pixelify Sans', sans-serif; font-size: 18px; line-height: 1.6; text-align: left;">
+                Ahoj Hani !! <br>
+                Možná bys čekala, že tahle hra tu bude podstatně dříve než teď, no ono ještě aby ne, celkem se to nabízí 😀 Každopádně neboj, nepřijdeš o ní <br><br>
+                Předpokládám, že pravidla zmiňovat nemusím, kdo jiný by tohlee měl zvládnout než tyy vid<br><br>
+                Užij si dnešní hruuu
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #eab308; color: #000; border-color: #ca8a04;" onclick="startGame7Play()">Začít</button>
+        </div>
+
+        <button id="game-7-close-btn" onclick="closeMinigame(7)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <iframe id="game-7-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: #1a1a1a;"></iframe>
+    </div>
+
+    <!-- SILVESTROVSKÝ VZKAZ (31. Prosinec) -->
+    <div id="silvestr-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999; background-color: rgba(0,0,0,0.92);">
+        
+        <div class="inventory-board" style="position: relative; text-align: center; max-width: 600px; z-index: 100001; background: linear-gradient(135deg, #1e1b4b, #0f172a); border: 2px solid #facc15; color: #f8fafc; box-shadow: 0 0 40px rgba(250, 204, 21, 0.3); padding: 40px; border-radius: 16px;">
+            <h2 style="font-family: 'Pixelify Sans', sans-serif; font-size: 44px; color: #facc15; margin-top: 0; margin-bottom: 25px;">Šťastný Nový rokkkk 🫶</h2>
+            
+            <p style="font-family: 'Roboto', sans-serif; font-size: 20px; line-height: 1.6; text-align: left; margin-bottom: 35px; color: #e2e8f0;">
+                Ahoj Haniii,<br><br>
+                dneska jsem se rozhodl, že žádná hra není třeba. Místo toho, abys mi tady něco luštila nebo skládala budu o moc radši, když si dnešek jako takový užiješ co nejvíce půjde, ať už jsi nakonec skončila někde u nás a nebo kdekoliv jinde<br><br>
+                Chtěl bych ti jen krátce za to všechno moc poděkovat, za celý tenhle rok, který se překvapivě nakonec stal tak strašně moc fajn, děkuju za všechen ten čas, který jsem s tebou mohl být, bude navždy patřit k mým nejoblíbenějším <br><br>
+                Věřím, že ti toho budu moct říct více naživo, chci ale aby jsi věděla, jak úžasná jsi, a jak moc šťastný s tebou jsem. <br>Děkuju, že tě mám <br><br>
+                Mám tě moc rád Hani ❤️
+            </p>
+            
+            <button class="mc-btn" style="background-color: #ef4444; color: #fff; border-color: #b91c1c; font-family: 'Pixelify Sans', sans-serif; font-size: 20px; padding: 15px 30px;" onclick="closeSilvestrMessage()">Zavřít deník</button>
+            
+            <br>
+            <!-- NOVÉ: Tajné tlačítko na achievement -->
+            <button onclick="unlockSilvestrAchievement()" id="silvestr-secret-btn" style="margin-top: 20px; background: transparent; border: none; color: #64748b; font-family: 'Roboto', sans-serif; font-size: 14px; cursor: pointer; text-decoration: underline; transition: 0.3s;">(P.S. Klikni sem pro získání achievementu)</button>
+        </div>
+    </div>
+
+    <!-- HRA 9: WORDLE (1. Leden) -->
+    <div id="game-9-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999; background-color: #121213;">
+        
+        <div id="game-9-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 600px; z-index: 100001; background-color: #27272a; border-color: #52525b; color: #f4f4f5; box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #22c55e;">Novoroční Worlde</h2>
+            <p style="font-family: 'Pixelify Sans', sans-serif; font-size: 18px; line-height: 1.6; text-align: left;">
+                Dobré ráno v novém roce Haniii. Snad tě po včerejšku nebolí moc hlava 😀<br><br>
+                No zcela upřímně se omlouvám za tohle nehezké a nedodělané menu, ale tak trošičku nestíhám, takže tohle provizorní bude muset stačit, doufám, že to tolik nevadí<br><br>
+                Zároveň vím, že Worlde není pro nás nijak speciální hra a že jí máš spojenou spíše s jinými lidmi, každopádně tho času už moc nemám a vymýšlet hry, které se zároveň dají implementovat programováním začíná být oříšek <br><br>
+                Takže doufám, že to tolik nebude vadit, i tak si ty slova můžeš zkusit uhádnout, jsou tu tři režimy tak hodbě štěstíí
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #16a34a; color: #fff; border-color: #15803d;" onclick="startGame9Play()">Začít hádat</button>
+        </div>
+
+        <button id="game-9-close-btn" onclick="closeMinigame(9)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <iframe id="game-9-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: transparent;"></iframe>
+    </div>
+
+    <!-- HRA 10: FOTBALOVÝ KVÍZ (2. Leden) -->
+   <div id="game-10-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999;">
+        
+        <div id="game-10-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 700px; z-index: 100001; background-color: #14532d; border-color: #ffffff; color: #f1f5f9; box-shadow: 0 0 30px rgba(255, 255, 255, 0.4);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #facc15;">Fotbal 😀</h2>
+            <p style="font-family: 'Pixelify Sans', sans-serif; font-size: 18px; line-height: 1.6; text-align: left;">
+                No Hani, asi jsi to čekala viď. Vím, že fotbal není zrovna něco, co by tě zajímalo, ale takovej rychlej kvíz ještě určitě nikomu neuškodil<br><br>
+                Projdeš si jednotlivé kategorie, od základů, pravidel až po užití svojí úžasné znalosti offsidu 🙂‍↕️<br><br>
+                Je dost možný, že spoustu z toho jsem neříkal, tak si aspoň můžeš zkusit zatipovat 😀 <br>
+                Achievement je pochopitelně za celý kvíz bezchyby, každopádně se ty otázky nemění, tak si ho můžeš udělat kdyžtak znovu <br>
+                (Budeš to mít i takový autentický po vzoru fotbalového zápasu, tak určitě načerpáš tu atmosféru z toho 😂)
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #2563eb; color: #fff; border-color: #1d4ed8;" onclick="startGame10Play()">Spustit kvíz</button>
+        </div>
+
+        <button id="game-10-close-btn" onclick="closeMinigame(10)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <iframe id="game-10-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: transparent;"></iframe>
+    </div>
+
+    <!-- HRA 11: FILIPÍNY (3. Leden) -->
+    <div id="game-11-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999; background-color: #0f172a;">
+        
+        <div id="game-11-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 650px; z-index: 100001; background-color: #f8fafc; border: 4px solid #0ea5e9; color: #0f172a; box-shadow: 0 0 30px rgba(14, 165, 233, 0.4);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #0284c7; font-family: 'Pixelify Sans', sans-serif;">Trip</h2>
+            <p style="font-family: 'Roboto', sans-serif; font-size: 16px; line-height: 1.6; text-align: left;">
+                Ahoj Haniii, dneska to zase nebude úplně vyloženě nějaká hra. Místo toho mě napadlo trochu něco jiného<br><br>
+                Vím, že by jsi se mi jednou chtěla podívat do Filipín, a protože já o té zemi v podstatě nic nevím, tak jsem se chtěl trochu vzdělat. Zároveň mi je jasný, že ty o ní už něco víš, nebo definitivně více než já, a proto jsem se rozhodl udělat takovou interaktivní mapu Filipín, kam jsem naházel různá místa, která tobě možná zas tak blízká nebudou, ale mě naopak dost zaujali<br><br>
+                Chtěl jsem ti tím ukázat Filipíny z toho pohledu, na který ty bys možná tolik nemyslela, a třeba tě nějaké místo z toho i reálně zaujme. Nečekej tedy žádný doporučovaní jídel, aktivit ve městech, ale spíše přírodu, nápady na tripy a tak nějak to, co mně se líbilo <br>
+                Pochopitelně neočekávám, že zrovna třeba na nějaké pláže tě nalákám (vím, jak to s nimi máš 😂), nebo třeba na pozorování žraloků že jo 😀, ale kdybys třeba náhodou chtěla něco z toho navštívit, až tam budeš, tak se můžeš nechat inspirovat <br>
+                Implementoval jsem tam ještě takový automatický plánovač tripů, ale toho bych se moc nedržel, funguje to na takové jednoduché generační bázi, co .html kódy nabízí, tak jen abys věděla a brala to s rezervou😂 <br><br>
+                Tak si to můžeš zkusit prohlédnout, musím sám uznat, že mě Filipíny extrémně zaujaly, některý ty místa vypadají fakt nereálně, a kdybych někdy měl možnost, asi bych se tam realně chtěl někdy podívat
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #0ea5e9; color: #fff; border-color: #0284c7;" onclick="startGame11Play()">Otevřít mapu</button>
+        </div>
+
+        <button id="game-11-close-btn" onclick="closeMinigame(11)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000;">X</button>
+        
+        <iframe id="game-11-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: transparent;"></iframe>
+    </div>
+
+    <!-- HRA 12: RPG (4. Leden) -->
+    <div id="game-12-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999; background-color: #0f172a;">
+        
+        <div id="game-12-intro-modal" class="inventory-board" style="position: relative; text-align: center; max-width: 650px; z-index: 100001; background-color: #1e293b; border: 4px solid #38bdf8; color: #f8fafc; box-shadow: 0 0 30px rgba(56, 189, 248, 0.4);">
+            <h2 class="game-title" style="margin-bottom: 20px; color: #facc15; font-family: 'Pixelify Sans', sans-serif; letter-spacing: 1px;">Osobní RPG Výprava</h2>
+            <p style="font-family: 'Roboto', sans-serif; font-size: 16px; line-height: 1.6; text-align: left;">
+                Čauky Haniiiiii <br><br>
+                Tahle hra absolutně nedává smysl, takže dávám velký disclaimer, ber to hodně na lehkou váhu. Tak trochu jsem si neuvědomil, že vymslet nějakou příběhovku není úplně sranda<br><br>
+                Takže příběhu si nevšímej, spíš plň to, co se po tobě bude chtít 😂. Zároveň se omlouvám, ale tak trochu jsem se musel vžít do tvé role (Pak sama uvidíš) a pokud s nějakými věcmi, o tam říkáš nesouhlasíš, nelíbí se ti, nebo cokoliv jiného, beru to na sebe a celou tu hru můžu jednoduše smazat <br>
+                Chtěl jsem jenom vytvořit trochu odlehčenou rpg, ale moc se mi to nepovedlo, tak jen upozorňuji dopředu
+            </p>
+            <button class="mc-btn" style="margin-top: 25px; background-color: #38bdf8; color: #000; border-color: #0284c7;" onclick="startGame12Play()">Vstoupit do hry</button>
+        </div>
+
+        <button id="game-12-close-btn" onclick="closeMinigame(12)" style="display: none; position: absolute; top: 15px; right: 15px; background: #ef4444; color: white; border: 4px solid #7f1d1d; padding: 5px 15px; cursor: pointer; font-family: 'Press Start 2P', cursive; font-size: 20px; z-index: 100000; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">X</button>
+        
+        <iframe id="game-12-iframe" src="" style="display: none; width: 100vw; height: 100vh; border: none; background: transparent;"></iframe>
+    </div>
+
+    <!-- FINÁLE: ÚVODNÍ OKNO S UPOZORNĚNÍM NA SLUCHÁTKA -->
+<!-- FINÁLE: STARDEW DIALOG S UPOZORNĚNÍM NA SLUCHÁTKA -->
+<div id="game-13-container" class="minigame-overlay" style="display: none; opacity: 0; z-index: 99999; background-color: #050508;">
+    <div id="finale-stardew-dialogue" style="position: relative; width: 1100px; max-width: 95vw; height: 330px;">
+        <img src="stardew_dialogue.png" alt="Dialog" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated;">
+        <div id="finale-dialogue-text" style="position: absolute; top: 20%; left: 8%; width: 50%; height: 60%; font-family: 'Pixelify Sans', sans-serif; font-size: 28px; color: #3e2723; line-height: 1.4; text-align: left; z-index: 1;"></div>
+        
+        <button id="finale-next-btn" class="mc-btn" style="display: none; width: 140px !important; position: absolute; bottom: 35px; right: 500px; padding: 10px 0; font-size: 22px; z-index: 10; text-align: center; line-height: 1;" onclick="nextFinaleIntroPage()">Dále &gt;</button>
+        <button id="finale-start-btn" class="mc-btn" style="display: none; width: 160px !important; position: absolute; bottom: 35px; right: 500px; padding: 10px 0; font-size: 22px; z-index: 10; text-align: center; line-height: 1;" onclick="startFinalePlayback()">Spustit</button>
+    </div>
+</div>
+
+<!-- FINÁLE: ČERNÁ OBRAZOVKA S TEXTEM A FOTKAMI -->
+<div id="finale-screen">
+    <div id="finale-glow"></div>
+    <div id="finale-photo-wrap">
+        <img id="finale-photo" src="" alt="">
+    </div>
+    <div id="finale-subtitle"></div>
+    <div id="finale-progress"><span></span></div>
+    <audio id="finale-audio" src="finale.mp3" preload="auto"></audio>
+</div>
+    <!-- SKRIPTY -->
+    <script>
+        // --- FUNKCE PRO MENU A KNIHU ---
+        function openStory() {
+            updateBookLocks(); // Zkontroluje datumy a rozdá zámečky
+            let menu = document.querySelector(".menu-container");
+            menu.style.opacity = "0";
+            menu.style.pointerEvents = "none";
+
+            let bg = document.getElementById("main-bg");
+            bg.style.transformOrigin = "80% 20%"; // Uprav souřadnice podle toho, kde máš poličku
+            bg.style.transform = "scale(6)"; 
+
+            setTimeout(() => {
+                bg.style.opacity = "0"; 
+                let storyScreen = document.getElementById("story-screen");
+                storyScreen.style.opacity = "1";
+                storyScreen.style.pointerEvents = "auto";
+            }, 1500);
+        }
+
+        function closeStory() {
+            let storyScreen = document.getElementById("story-screen");
+            let bg = document.getElementById("main-bg");
+            let menu = document.querySelector(".menu-container");
+
+
+
+            storyScreen.style.opacity = "0";
+            storyScreen.style.pointerEvents = "none";
+
+            setTimeout(() => {
+                bg.style.transform = "scale(1)";
+                bg.style.opacity = "1";
+
+                setTimeout(() => {
+                    menu.style.opacity = "1";
+                    menu.style.pointerEvents = "auto";
+                }, 1500); 
+            }, 1000);
+        }
+
+
+        function openSettings() { alert("Otevírám nastavení... (Tady budou vtipné úpravy)"); }
+        function openLocked() { alert(""); }
+
+
+        // --- PŘÍBĚH (PSACÍ STROJ) ---
+        const storyPages = [
+            "No dobře, možná to úplně Unreal Engine není, ale budu si nalhávat, a ty by měla taky 😀, že to je určitě vysoce technicky pokročilá hra",
+            "Každopádně ahoj Hanii ((pokud jsi to náhodou nepoznala, a to tys určitě poznala, tak ano, ten kdosi v tom malém rámečku vpravo má ztozožňovat mě)) ",
+            "Zjistil jsem, že není úplně jednoduchý nakreslit sám sebe, kor ve 64 pixelech, každopádně mé nedokonalé kreslící schopnosti určitě dokážeš ignorovat viď",
+            "Vím, že nemáš ráda dárky bez významu a spojitostí, doufám proto, že alespoň něco málo z toho tady najdeš",
+            "Definitivně si tu třeba aspoň procvičíš trpělivost (pokud mi vyjde +- plán, který mám v hlavě), docela se načekáš bych řekl, ale to sama poznáš",
+            "Pozn. Měl jsem si udělat tyhle okna pro text sakra větší... předělávat už to ale s dovolením nebudu, nezdá se to, ale je s tím celkem štvaní",
+            "Tak snad mi ta práce s tím s časem půjde lépe 😀",
+            "Zpět k hlavní myšlence...",
+            "Zkráceně, jak už jsem naznačoval, má to být ještě jeden takový menší dárek pro tebe",
+            "Ale sám ještě nevím, jak to dopadne, takže možná se to k tobě ani nedostane. I když, jestli tohle čteš, tak se mi možná něco vymyslet podařilo",
+            "Navíc, absolutně nemám představu, co od toho můžeš očekávat, takže ti o tom vlastně víc nepovím a budeš si to muset zjistit sama průběžněě",
+            "Poprosil bych akorát jenom trošku větší ohleduplnost k celému tomuhle projektu, dopředu se moc omlouvám za všechny chyby, bugy a jakékoliv nepřesnosti ",
+            "Je to pořád jenom tvořeno mnou a ne nějakými vývojáři, tak snad to bude dokončený alespoň v takové fázi, že to bude hratelný",
+            "No, doufám, že si to užiješ Hanii, ať už to nakonec dopadlo jakkoliv 😂",
+            "Mimochodem se omlouvám, že jsem tě tu nechal tak dlouho trpět s tím strašným bílým pozadím (doufám, že mi na to nekoukáš v noci a nekazíš si oči)",
+            "Tak to trochu doladím a už tě konečně pustím do hryyy",
+            "Ještě pár disclaimerů, jakožto Nik z budoucnosti, který se nějakým záhadným způsobem snad dostal ke konci",
+            "Celou tuhle něco, co nevim jak nazvat, jsem dělal v průběhu posledních 5 měsíců, tedy je dost možné, že tam bude sposuta věcí nekonzistentní",
+            "Neměl jsem už bohužel tolik času na to všechno otestovat a znovu si poslechnout, zároveň je to dělaný v různých fázích mého život",
+            "A kdo by to řekl, udělá to celkem rozdíl, kor když jsme se v průběhu dali dohromady 😂", 
+            "Celé to bylo navíc dělané na přeskáčku, tak prosím omluv určitou nekonzistenci, která se tu bude vyskytovat",
+            "A ještě by bylo fajn ti dát vědět, užil jsem k tomu umělou inteligenci, snažil jsem se však jen na funkčnost samotného kódu",
+            "Veškerý vizuál, text, myšlenka za tím, a do značé míry i samotná funkčnost (protože jsem se snažil jí nepoužívat) jde za mnouuu",
+            "Měl bych přestat kecat a konečně tě pustit dál viď, mam tě moc rád Hani <3"
+        ];
+        
+        let currentPage = 0;
+        let charIndex = 0;
+        const typingSpeed = 40;
+
+        function typeWriterEffect() {
+            if (charIndex < storyPages[currentPage].length) {
+                document.getElementById("dialogue-text-area").innerHTML += storyPages[currentPage].charAt(charIndex);
+                charIndex++;
+                setTimeout(typeWriterEffect, typingSpeed);
+            } else {
+                if (currentPage < storyPages.length - 1) {
+                    document.getElementById("next-btn").style.display = "block"; 
+                } else {
+                    document.getElementById("continue-btn").style.display = "block"; 
+                }
+            }
+        }
+
+        function nextPage() {
+            document.getElementById("next-btn").style.display = "none"; 
+            document.getElementById("dialogue-text-area").innerHTML = ""; 
+            charIndex = 0; 
+            currentPage++; 
+            
+            // Změna pozadí po větě o očích (Index 16 je ta věta, na indexu 17 se ukáže nové pozadí)
+            if (currentPage === 17) {
+                let scene = document.getElementById("scene-loading");
+                scene.style.backgroundColor = "transparent"; 
+                scene.style.backgroundImage = "url('pozadi_main_menu.jpeg')"; 
+                scene.style.backgroundSize = "cover";
+                scene.style.backgroundPosition = "center";
+                
+                document.querySelector(".loading-box").style.opacity = "0";
+                document.getElementById("error-msg").style.opacity = "0";
+            }
+            typeWriterEffect(); 
+        }
+
+        // --- ŘÍZENÍ INTRA ---
+        window.onload = function() {
+            updateSecretButton();
+            
+            if (localStorage.getItem("introZkouknuto") === "true") {
+                
+                // --- BĚŽNÝ START BEZ ERRORU (pro vracející se hráčku) ---
+                setTimeout(() => {
+                    document.getElementById("scene-unreal").style.opacity = "0";
+                    setTimeout(() => { document.getElementById("scene-nik").style.opacity = "1"; }, 1500); 
+                }, 5000); // Zkráceno na 5 vteřin
+
+                setTimeout(() => {
+                    document.getElementById("nik-bg").style.opacity = "0";
+                }, 10000);
+
+                setTimeout(() => {
+                    document.getElementById("scene-nik").style.opacity = "0";
+                    setTimeout(() => {
+                        let loadingScene = document.getElementById("scene-loading");
+                        loadingScene.style.opacity = "1";
+                        
+                        loadingScene.style.backgroundColor = "transparent";
+                        loadingScene.style.backgroundImage = "url('pozadi_main_menu.jpeg')"; 
+                        loadingScene.style.backgroundSize = "cover";
+                        loadingScene.style.backgroundPosition = "center";
+                        
+                        setTimeout(() => { document.querySelector(".loading-bar").style.width = "100%"; }, 500);
+
+                        setTimeout(() => {
+                            let intro = document.getElementById("intro-screen");
+                            intro.style.opacity = "0"; 
+                            // DŮLEŽITÉ: Schová intro úplně, aby šlo klikat na menu
+                            setTimeout(() => { intro.style.display = "none"; }, 1000); 
+                        }, 3000);
+                    }, 1500);
+                }, 13000);
+
+            } else {
+                
+                // --- PRVNÍ SPUŠTĚNÍ (Dlouhé intro s errorem) ---
+                setTimeout(() => {
+                    document.getElementById("scene-unreal").style.opacity = "0";
+                    setTimeout(() => { document.getElementById("scene-nik").style.opacity = "1"; }, 1500); 
+                }, 10000);
+
+                setTimeout(() => {
+                    document.getElementById("nik-bg").style.opacity = "0";
+                }, 17000);
+
+                setTimeout(() => {
+                    document.getElementById("scene-nik").style.opacity = "0";
+                    setTimeout(() => {
+                        document.getElementById("scene-loading").style.opacity = "1";
+                        setTimeout(() => { document.querySelector(".loading-bar").style.width = "87%"; }, 500);
+                    }, 1500);
+                }, 20000);
+
+                setTimeout(() => {
+                    document.getElementById("error-msg").style.display = "block";
+                }, 24000);
+
+                setTimeout(() => {
+                    document.getElementById("typing-indicator").style.display = "block";
+                }, 29000);
+
+                setTimeout(() => {
+                    document.getElementById("typing-indicator").style.display = "none"; 
+                    let dialog = document.getElementById("stardew-dialogue");
+                    dialog.style.opacity = "1";
+                    dialog.style.pointerEvents = "auto"; 
+                    setTimeout(() => { typeWriterEffect(); }, 500);
+                }, 34000);
+            }
+        };
+
+        function endIntro() {
+            localStorage.setItem("introZkouknuto", "true");
+            let intro = document.getElementById("intro-screen");
+            intro.style.opacity = "0"; 
+            // DŮLEŽITÉ: Schová intro, aby šlo klikat na menu pod ním
+            setTimeout(() => { intro.style.display = "none"; }, 1000);
+        }
+
+function turnNext(sheetIndex) {
+             const now = new Date(); // ZAKOMENTOVÁNO PRO TESTOVÁNÍ
+            //const now = new Date(2027, 0, 6, 12, 0, 0); // Falešný čas: 6. ledna 2027
+            
+            // Zablokování listování dopředu do budoucna
+            if (sheetIndex > 1) {
+                let requiredGame = (sheetIndex - 1) * 2; 
+                if (now < unlockDates[requiredGame]) {
+                    alert("Nepředbíhej, buď mi trělivá ju, ke všemu se dostaneš <3");
+                    return; 
+                }
+            }
+
+            let sheet = document.getElementById("sheet-" + sheetIndex);
+            
+            // 1. Zvedneme letící stránku úplně nejvýš nad všechny ostatní
+            sheet.style.zIndex = 50 + sheetIndex; 
+            sheet.classList.add("otoceno");
+            
+            // 2. Počkáme 1.4 vteřiny (téměř do konce animace) a až pak ji zařadíme do levého stohu
+            setTimeout(() => {
+                sheet.style.zIndex = 10 + sheetIndex; 
+            }, 1400); 
+        }
+
+        function turnPrev(sheetIndex) {
+            let sheet = document.getElementById("sheet-" + sheetIndex);
+            
+            // 1. Zvedneme letící stránku úplně nejvýš nad všechny ostatní
+            sheet.style.zIndex = 50 + sheetIndex; 
+            sheet.classList.remove("otoceno");
+            
+            // 2. Počkáme 1.4 vteřiny a až pak ji bezpečně zařadíme zpět do pravého stohu
+            setTimeout(() => {
+                sheet.style.zIndex = 8 - sheetIndex; 
+            }, 1400); 
+        }
+
+        // --- SPUŠTĚNÍ MINIHRY ---
+       // --- KONFIGURACE ODEMYKÁNÍ (ČASOVÉ ZÁMKY) ---
+        // JavaScript počítá měsíce od nuly (0 = Leden, 11 = Prosinec). Dny a hodiny se počítají normálně.
+        // Formát: new Date(rok, měsíc, den, hodina, minuta, sekunda)
+        const unlockDates = {
+            1: new Date(2026, 11, 24, 8, 0, 0), // 24. 12. 2026 v 8:00
+            2: new Date(2026, 11, 25, 8, 0, 0), // 25. 12. 2026 v 8:00
+            3: new Date(2026, 11, 26, 8, 0, 0), // 26. 12. 2026 v 8:00
+            4: new Date(2026, 11, 27, 8, 0, 0),
+            5: new Date(2026, 11, 28, 8, 0, 0),
+            6: new Date(2026, 11, 29, 8, 0, 0),
+            7: new Date(2026, 11, 30, 8, 0, 0),
+            8: new Date(2026, 11, 31, 8, 0, 0),
+            9: new Date(2027, 0, 1, 8, 0, 0),   // 1. 1. 2027 v 8:00 (Měsíc 0 je Leden!)
+            10: new Date(2027, 0, 2, 8, 0, 0),
+            11: new Date(2027, 0, 3, 8, 0, 0),
+            12: new Date(2027, 0, 4, 8, 0, 0),
+            13: new Date(2027, 0, 5, 8, 0, 0)   // 5. 1. 2027 v 8:00
+        };
+
+        // --- SPUŠTĚNÍ MINIHRY S KONTROLOU ČASU ---
+// --- SPUŠTĚNÍ MINIHRY S KONTROLOU ČASU ---
+        function startMinigame(gameId) {
+             const now = new Date(); 
+            //const now = new Date(2027, 0, 6, 12, 0, 0); // Falešný čas pro test
+            
+            const unlockTime = unlockDates[gameId]; 
+            
+            if (now >= unlockTime) {
+                // Skryjeme knihu a UJISTÍME SE, že to nezastaví hru pod tím
+                let storyScreen = document.getElementById("story-screen");
+                storyScreen.style.opacity = "0";
+                setTimeout(() => { 
+                    storyScreen.style.pointerEvents = "none"; 
+                    storyScreen.style.display = "none"; // TOTO JE KLÍČOVÉ!
+                }, 1000);
+
+               // Spustíme specifickou hru
+                if (gameId === 1) {
+                    initGame1();
+                    let gameContainer = document.getElementById("game-1-container");
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                } 
+                // NOVÁ HRA 2
+                else if (gameId === 2) {
+                    let gameContainer = document.getElementById("game-2-container");
+                    
+                    // Zobrazíme intro, skryjeme hru a křížek
+                    document.getElementById("game-2-intro-modal").style.display = "block";
+                    document.getElementById("game-2-iframe").style.display = "none";
+                    document.getElementById("game-2-close-btn").style.display = "none";
+                    
+                    // Vyčistíme iframe, aby případná minulá hra nehrála na pozadí
+                    document.getElementById("game-2-iframe").src = "";
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                // NOVÁ HRA 3 (VESMÍR)
+                else if (gameId === 3) {
+                    let gameContainer = document.getElementById("game-3-container");
+                    
+                    document.getElementById("game-3-intro-modal").style.display = "block";
+                    document.getElementById("game-3-iframe").style.display = "none";
+                    document.getElementById("game-3-close-btn").style.display = "none";
+                    document.getElementById("game-3-iframe").src = "";
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+               
+                else if (gameId === 4) {
+                    let gameContainer = document.getElementById("game-4-container");
+                    
+                    // Zobrazíme intro, skryjeme hru a křížek
+                    document.getElementById("game-4-intro-modal").style.display = "block";
+                    document.getElementById("game-4-iframe").style.display = "none";
+                    document.getElementById("game-4-close-btn").style.display = "none";
+                    document.getElementById("game-4-iframe").src = ""; // Vyčistíme předchozí stav
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                else if (gameId === 5) {
+                    let gameContainer = document.getElementById("game-5-container");
+                    document.getElementById("game-5-intro-modal").style.display = "block";
+                    document.getElementById("game-5-iframe").style.display = "none";
+                    document.getElementById("game-5-close-btn").style.display = "none";
+                    document.getElementById("game-5-iframe").src = ""; 
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                else if (gameId === 6) {
+                    let gameContainer = document.getElementById("game-6-container");
+                    document.getElementById("game-6-intro-modal").style.display = "block";
+                    document.getElementById("game-6-iframe").style.display = "none";
+                    document.getElementById("game-6-close-btn").style.display = "none";
+                    document.getElementById("game-6-iframe").src = ""; 
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                else if (gameId === 7) {
+                    let gameContainer = document.getElementById("game-7-container");
+                    document.getElementById("game-7-intro-modal").style.display = "block";
+                    document.getElementById("game-7-iframe").style.display = "none";
+                    document.getElementById("game-7-close-btn").style.display = "none";
+                    document.getElementById("game-7-iframe").src = ""; 
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                else if (gameId === 9) {
+                    let gameContainer = document.getElementById("game-9-container");
+                    document.getElementById("game-9-intro-modal").style.display = "block";
+                    document.getElementById("game-9-iframe").style.display = "none";
+                    document.getElementById("game-9-close-btn").style.display = "none";
+                    document.getElementById("game-9-iframe").src = ""; 
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                else if (gameId === 10) {
+                    let gameContainer = document.getElementById("game-10-container");
+                    document.getElementById("game-10-intro-modal").style.display = "block";
+                    document.getElementById("game-10-iframe").style.display = "none";
+                    document.getElementById("game-10-close-btn").style.display = "none";
+                    document.getElementById("game-10-iframe").src = ""; 
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                // Do funkce startMinigame(gameId)
+                else if (gameId === 11) {
+                    let gameContainer = document.getElementById("game-11-container");
+                    document.getElementById("game-11-intro-modal").style.display = "block";
+                    document.getElementById("game-11-iframe").style.display = "none";
+                    document.getElementById("game-11-close-btn").style.display = "none";
+                    document.getElementById("game-11-iframe").src = ""; 
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                // Do funkce startMinigame(gameId)
+                else if (gameId === 12) {
+                    let gameContainer = document.getElementById("game-12-container");
+                    document.getElementById("game-12-intro-modal").style.display = "block";
+                    document.getElementById("game-12-iframe").style.display = "none";
+                    document.getElementById("game-12-close-btn").style.display = "none";
+                    document.getElementById("game-12-iframe").src = ""; 
+                    
+                    setTimeout(() => { 
+                        gameContainer.style.display = "flex";
+                        setTimeout(() => { gameContainer.style.opacity = "1"; }, 50);
+                    }, 1000);
+                }
+
+                else if (gameId === 13) {
+                    setTimeout(() => {
+                        openFinaleIntro();
+                    }, 1000);
+                }
+                            
+                else {
+                    alert("Tato hra ještě není naprogramovaná!");
+                    storyScreen.style.opacity = "1";
+                    storyScreen.style.pointerEvents = "auto";
+                }
+            } else {
+                // OPRAVENÁ CHYBA S PROMĚNNOU
+                const formatData = unlockTime.getDate() + ". " + (unlockTime.getMonth() + 1) + ". v 8:00";
+                alert("Nepodváděj! K této vzpomínce nemáš zatím přístup.\nOdemkne se až " + formatData + ".");
+            }
+        }
+
+        // Zavření minihry a návrat do knihy
+        function closeMinigame(gameId) {
+            let gameContainer = document.getElementById("game-" + gameId + "-container");
+            gameContainer.style.opacity = "0";
+            
+            setTimeout(() => { 
+                gameContainer.style.display = "none"; 
+                // Ukážeme zpět knihu
+                let storyScreen = document.getElementById("story-screen");
+                storyScreen.style.display = "flex"; // Kniha se musí vrátit!
+                setTimeout(() => {
+                    storyScreen.style.opacity = "1";
+                    storyScreen.style.pointerEvents = "auto";
+                }, 50);
+            }, 1000);
+        }
+
+     // --- HRA 1: LOGIKA BATOHU ---
+        
+        // Seznam všech věcí. Všimni si vlastnosti 'type' ('check' pro křížek, 'number' pro kusy)
+        const inventoryData = [
+            // ZAVAZADLA
+            { id: "b_krosna", name: "Turistická krosna", w: 2.5, c: 5, cost: 3500, type: "check" },
+            { id: "b_taska", name: "Velká taška přes rameno", w: 1, c: -10, cost: 500, type: "check" },
+            { id: "b_kufr", name: "Kufr na kolečkách", w: 4, c: -20, cost: 2000, type: "check" },
+            { id: "b_maly", name: "Malý cestovní batůžek", w: 0.5, c: -5, cost: 800, type: "check" },
+
+            // STANY
+            { id: "t_rodinny", name: "Rodinný stan pro 4 os.", w: 8, c: 15, cost: 4500, type: "check" },
+            { id: "t_ultra", name: "Ultralight stan (2 os.)", w: 1.2, c: 8, cost: 8500, type: "check" },
+            { id: "t_deca", name: "Decathlon stan (2 os.)", w: 3.5, c: 6, cost: 1500, type: "check" },
+
+            // SPANÍ
+            { id: "s_letni", name: "Lehký letní spacák", w: 0.6, c: -10, cost: 800, type: "check" },
+            { id: "s_zatep", name: "Zateplený spacák", w: 1.5, c: 10, cost: 2500, type: "check" },
+            { id: "s_zimni", name: "Zimní spacák do hor", w: 2.5, c: 15, cost: 5000, type: "check" },
+            { id: "s_rol", name: "Rolovací karimatka", w: 0.4, c: 2, cost: 300, type: "check" },
+            { id: "s_nafuk", name: "Nafukovací karimatka", w: 0.6, c: 10, cost: 1800, type: "check" },
+
+            // OBLEČENÍ (Množství)
+            { id: "c_bunda", name: "Bunda", w: 0.8, c: 5, cost: 2000, type: "number" },
+            { id: "c_sport_mik", name: "Sportovní mikina", w: 0.4, c: 6, cost: 1200, type: "number" },
+            { id: "c_klas_mik", name: "Klasická mikina", w: 0.6, c: 4, cost: 800, type: "number" },
+            { id: "c_ponozky", name: "Ponožky (páry)", w: 0.05, c: 3, cost: 150, type: "number" },
+            { id: "c_pradlo", name: "Spodní prádlo", w: 0.05, c: 3, cost: 200, type: "number" },
+            { id: "c_thermo", name: "Thermo prádlo", w: 0.3, c: 7, cost: 1000, type: "number" },
+            { id: "c_trika", name: "Trička", w: 0.15, c: 4, cost: 300, type: "number" },
+            { id: "c_cepice", name: "Čepice", w: 0.1, c: 4, cost: 400, type: "number" },
+            { id: "c_boty", name: "Náhradní boty", w: 1.2, c: 5, cost: 2500, type: "number" },
+            { id: "c_rucnik", name: "Ručník", w: 0.3, c: 3, cost: 300, type: "number" },
+
+            // OSTATNÍ VYBAVENÍ
+            { id: "o_kosmetika", name: "Taška s hygienou", w: 1.5, c: 5, cost: 800, type: "check" },
+            { id: "o_lekarna", name: "Lékárnička", w: 0.4, c: 10, cost: 400, type: "check" },
+            { id: "o_penize", name: "Peníze (rezerva)", w: 0.1, c: 20, cost: 0, type: "check" },
+            { id: "o_listky", name: "Jízdenky na bus", w: 0, c: 0, cost: 800, type: "check" },
+            { id: "o_hodinky", name: "Chytré hodinky", w: 0.1, c: 3, cost: 4000, type: "check" }
+        ];
+
+        let currentStats = { weight: 0, comfort: 0, cost: 0 };
+        const MAX_WEIGHT = 18;  // Limit 18 kg
+        const MAX_COST = 20000; // Velký budget, aby se mohla vyřádit
+        const MAX_COMFORT_POSSIBLE = 100; // Maximální lišta pro komfort
+
+        // Tlačítko "Jdu balit!" v návodu ukryje pravidla a ukáže hru
+        function startGame1Play() {
+            document.getElementById("game-1-intro-modal").style.display = "none";
+            document.getElementById("game-1-board").style.display = "block";
+        }
+
+        // Tlačítko "Jdeme parkovat!" v návodu ukryje disclaimer a načte hru
+        function startGame2Play() {
+            document.getElementById("game-2-intro-modal").style.display = "none";
+            document.getElementById("game-2-close-btn").style.display = "block";
+            
+            // Až teď načteme samotný iframe s garáží
+            let iframe = document.getElementById("game-2-iframe");
+            iframe.src = "parkmaster.html";
+            iframe.style.display = "block";
+        }
+        function startGame3Play() {
+            document.getElementById("game-3-intro-modal").style.display = "none";
+            document.getElementById("game-3-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-3-iframe");
+            iframe.src = "vesmir.html";
+            iframe.style.display = "block";
+            
+            setTimeout(() => { iframe.contentWindow.focus(); }, 500);
+        }
+
+        function startGame4Play() {
+            document.getElementById("game-4-intro-modal").style.display = "none";
+            document.getElementById("game-4-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-4-iframe");
+            iframe.src = "geoguessr.html"; // Nebo geoguessr.html podle toho, jak se soubor jmenuje
+            iframe.style.display = "block";
+            
+            setTimeout(() => { iframe.contentWindow.focus(); }, 500);
+        }
+
+        function startGame5Play() {
+            document.getElementById("game-5-intro-modal").style.display = "none";
+            document.getElementById("game-5-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-5-iframe");
+            iframe.src = "tetris.html";
+            iframe.style.display = "block";
+            
+            setTimeout(() => { iframe.contentWindow.focus(); }, 500);
+        }
+
+        function startGame6Play() {
+            document.getElementById("game-6-intro-modal").style.display = "none";
+            document.getElementById("game-6-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-6-iframe");
+            iframe.src = "tatryrun.html";
+            iframe.style.display = "block";
+            
+            setTimeout(() => { iframe.contentWindow.focus(); }, 500);
+        }
+
+        function startGame7Play() {
+            document.getElementById("game-7-intro-modal").style.display = "none";
+            document.getElementById("game-7-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-7-iframe");
+            iframe.src = "sudoku.html"; // Tvůj nový soubor
+            iframe.style.display = "block";
+            
+            setTimeout(() => { iframe.contentWindow.focus(); }, 500);
+        }
+
+        function showSilvestrMessage() {
+            let container = document.getElementById("silvestr-container");
+            container.style.display = "flex";
+            setTimeout(() => { container.style.opacity = "1"; }, 50);
+            
+            // Automaticky splněno po otevření
+            localStorage.setItem("rank_game8", "Splněno");
+            let status8 = document.getElementById("status-8");
+            if (status8) status8.style.display = "block";
+        }
+
+        function unlockSilvestrAchievement() {
+            // Zapsání do paměti
+            localStorage.setItem("achiev_game8_Silvestr", "true");
+            
+            // Zobrazení v knize
+            let achiev8 = document.getElementById("achiev-8");
+            if (achiev8) achiev8.style.display = "block";
+            
+            // Vizuální změna tlačítka po kliknutí
+            let btn = document.getElementById("silvestr-secret-btn");
+            if (btn) {
+                btn.innerText = "🏆 Achievement odemčen. Jestli budeš slavit u nás, zabírám si novoroční pusu 🫰";
+                btn.style.color = "#facc15";
+                btn.style.textDecoration = "none";
+                btn.style.fontWeight = "bold";
+                btn.disabled = true;
+                btn.style.cursor = "default";
+            }
+        }
+        
+        function closeSilvestrMessage() {
+            let container = document.getElementById("silvestr-container");
+            container.style.opacity = "0";
+            setTimeout(() => { container.style.display = "none"; }, 500);
+        }
+
+        function startGame9Play() {
+            document.getElementById("game-9-intro-modal").style.display = "none";
+            document.getElementById("game-9-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-9-iframe");
+            iframe.src = "wordle.html";
+            iframe.style.display = "block";
+            
+            setTimeout(() => { iframe.contentWindow.focus(); }, 500);
+        }
+
+        function startGame10Play() {
+            document.getElementById("game-10-intro-modal").style.display = "none";
+            document.getElementById("game-10-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-10-iframe");
+            iframe.src = "fotbal.html";
+            iframe.style.display = "block";
+            
+            setTimeout(() => { iframe.contentWindow.focus(); }, 500);
+        }
+
+          // K ostatním spouštěčům...
+        function startGame11Play() {
+            document.getElementById("game-11-intro-modal").style.display = "none";
+            document.getElementById("game-11-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-11-iframe");
+            iframe.src = "filipiny.html";
+            iframe.style.display = "block";
+        }
+
+        function startGame12Play() {
+            document.getElementById("game-12-intro-modal").style.display = "none";
+            document.getElementById("game-12-close-btn").style.display = "block";
+            
+            let iframe = document.getElementById("game-12-iframe");
+            iframe.src = "rpg.html";
+            iframe.style.display = "block";
+            
+            // Automaticky zaměří hru, aby fungovaly šipky na klávesnici
+            setTimeout(() => { iframe.contentWindow.focus(); }, 100);
+        }
+
+        // Pomocná funkce pro uložení nejlepší známky (S > A > B > C)
+        function saveBestRank(gameId, newRankLetter) {
+            const weights = { "S": 4, "A": 3, "B": 2, "C": 1 };
+            const storedRank = localStorage.getItem("rank_game" + gameId);
+            
+            if (!storedRank || (weights[newRankLetter] > (weights[storedRank] || 0))) {
+                localStorage.setItem("rank_game" + gameId, newRankLetter);
+            }
+        }
+      // 1. GENERUJE FORMULÁŘ
+        function initGame1() {
+            // Zobrazit návod, skrýt herní desku
+            document.getElementById("game-1-intro-modal").style.display = "block";
+            document.getElementById("game-1-board").style.display = "none";
+
+            const listDiv = document.getElementById("inventory-items");
+            listDiv.innerHTML = ""; 
+            currentStats = { weight: 0, comfort: 0, cost: 0 };
+            updateBars();
+            
+            document.getElementById("stats-panel").style.display = "none";
+            // ... (zbytek zůstává stejný)
+            document.getElementById("packing-result").style.display = "none";
+            
+            document.getElementById("btn-return-book").style.display = "none";
+
+            // ... (zbytek funkce zůstává stejný)
+
+            inventoryData.forEach(item => {
+                let label = document.createElement("label");
+                label.className = "item-label";
+                
+                // Pokud je to číslo (oblečení), ukáže políčko <input type="number">
+                if (item.type === "number") {
+                    label.innerHTML = `<input type="number" id="inp_${item.id}" min="0" max="10" value="0" onchange="recalculateInventory()" onkeyup="recalculateInventory()"> ${item.name} (${item.w}kg/ks)`;
+                } 
+                // Pokud je to křížek (vybavení), ukáže <input type="checkbox">
+                else {
+                    label.innerHTML = `<input type="checkbox" id="inp_${item.id}" onchange="recalculateInventory()"> ${item.name} (${item.w}kg)`;
+                }
+                listDiv.appendChild(label);
+            });
+        }
+
+       // 2. POČÍTÁ AKTUÁLNÍ STAV (Volá se při jakékoliv změně)
+        function recalculateInventory() {
+            currentStats = { weight: 0, comfort: 0, cost: 0 };
+            
+            inventoryData.forEach(item => {
+                let inp = document.getElementById("inp_" + item.id);
+                if (!inp) return;
+
+                let qty = 0;
+                if (item.type === "check") {
+                    qty = inp.checked ? 1 : 0;
+                } else {
+                    qty = parseInt(inp.value) || 0; // U oblečení bere přesné číslo
+                }
+
+                currentStats.weight += (item.w * qty);
+                currentStats.comfort += (item.c * qty);
+                currentStats.cost += (item.cost * qty);
+            });
+            updateBars();
+
+            // NOVÉ: Jakmile cokoliv změní, grafy a výsledky okamžitě zmizí!
+            document.getElementById("stats-panel").style.display = "none";
+            document.getElementById("packing-result").style.display = "none";
+            document.getElementById("btn-return-book").style.display = "none";
+        }
+
+        // 3. KRESLÍ GRAFY
+        function updateBars() {
+            document.getElementById("val-weight").innerText = currentStats.weight.toFixed(1);
+            document.getElementById("val-cost").innerText = currentStats.cost;
+            document.getElementById("val-comfort").innerText = currentStats.comfort;
+
+            let weightPct = (currentStats.weight / MAX_WEIGHT) * 100;
+            let weightBar = document.getElementById("bar-weight");
+            weightBar.style.width = Math.min(weightPct, 100) + "%";
+            weightBar.style.backgroundColor = (currentStats.weight > MAX_WEIGHT) ? "#ef4444" : "#ffaa00";
+
+            let costPct = (currentStats.cost / MAX_COST) * 100;
+            document.getElementById("bar-cost").style.width = Math.min(costPct, 100) + "%";
+            
+            let comfortPct = (Math.max(currentStats.comfort, 0) / MAX_COMFORT_POSSIBLE) * 100;
+            document.getElementById("bar-comfort").style.width = Math.min(comfortPct, 100) + "%";
+        }
+
+       // 4. NEJDUŠLEŽITĚJŠÍ ČÁST: VYHODNOCENÍ
+        function evaluatePacking() {
+            let rank = ""; 
+            let desc = ""; 
+            let success = false;
+
+            // Přečteme bezpečně vše, co sbalila
+            const maListky = document.getElementById("inp_o_listky").checked;
+            const maPenize = document.getElementById("inp_o_penize").checked;
+            const maLekarnu = document.getElementById("inp_o_lekarna").checked;
+            const maKrosnu = document.getElementById("inp_b_krosna").checked;
+            const maKufr = document.getElementById("inp_b_kufr").checked;
+            const maKosmetiku = document.getElementById("inp_o_kosmetika").checked;
+            
+            const stanyCount = (document.getElementById("inp_t_rodinny").checked ? 1 : 0) + 
+                               (document.getElementById("inp_t_ultra").checked ? 1 : 0) + 
+                               (document.getElementById("inp_t_deca").checked ? 1 : 0);
+            
+            const pocetPonozek = parseInt(document.getElementById("inp_c_ponozky").value) || 0;
+            const pocetPradla = parseInt(document.getElementById("inp_c_pradlo").value) || 0;
+
+            // DRTIVÉ CHYBY (Okamžitě prohrává - Rank F)
+            if (currentStats.weight > MAX_WEIGHT) {
+                rank = "F (Zlomená záda)"; 
+                desc = "Jak nás znám, tak tenhle balvan bychom unesli tak 5 metrů.";
+            } else if (currentStats.cost > MAX_COST) {
+                rank = "F (Osobní bankrot)"; 
+                desc = "Jsme studenti Hani, trochu ekonomicky příště prosím.";
+            } else if (!maListky) {
+                rank = "F (Černý pasažér)"; 
+                desc = "Že bys zrovna ty zapomněla lístky bych od tebe nečekal.";
+            } else if (maKufr) {
+                rank = "F (Turista s kufrem)"; 
+                desc = "Neočekávám, že by sis vzala kufr, ale pro jistotu to sem musím dát.";
+            } else if (stanyCount > 1) {
+                rank = "F (???)"; 
+                desc = "Proč s sebou táhneš víc než jeden stan Hani prosímtě?";
+            } 
+            
+            // STŘEDNÍ CHYBY (Pustí ji dál, ale je to bída - Rank C)
+            else if (!maKrosnu) {
+                rank = "C (Rozbitá ramena)"; 
+                desc = "Bez krosny přeci neexistuje pořádná túra Hani."; 
+                success = true;
+            } else if (currentStats.comfort < 30) {
+                rank = "C (#BOLIMEPIPI)"; 
+                desc = "Bude ti zima, budeš mít hlad a věř mi Hani, to nikdo nechce."; 
+                success = true;
+            } 
+            
+            // RANK B - ZAPOMNĚTÁ HYGIENA / PONOŽKY
+            else if (pocetPonozek < 4 || pocetPradla < 4 || !maKosmetiku) {
+                rank = "B (Smraďoch)"; 
+                desc = "Nepamatuješ si jaký to bylo, když jsem si nevyměnil ponožky?"; 
+                success = true;
+            } 
+            
+          // RANK S - DOKONALOST (Brutálně ztíženo!)
+            else if (currentStats.comfort >= 90 && currentStats.weight <= 11.5 && currentStats.cost <= 15000 && maLekarnu && maPenize && maKosmetiku) {
+                rank = "S (MISTR SEZNAM) 🏆";
+                desc = "Dobrá práce Hanii, věděl jsem, že ti to nebude dělat problém";
+                success = true;
+                
+                // NOVÉ: Rozsvítí achievement a ULOŽÍ HO do paměti
+                document.getElementById("achiev-1").style.display = "block";
+                localStorage.setItem("achiev_game1_S", "true");
+            }
+            
+            // ZBYTEK JE NORMÁLNÍ ÚSPĚCH
+            else {
+                rank = "A (Kvalitní výprava)";
+                desc = "PS: Jde získat i S";
+                success = true;
+            }
+
+            // --- NOVÉ: ULOŽENÍ NEJLEPŠÍ ZNÁMKY A ZOBRAZENÍ V DENÍKU ---
+            let rankLetter = rank.charAt(0); // Vytáhne 'S', 'A', 'B' nebo 'C'
+            
+            if (success) {
+                saveBestRank(1, rankLetter); // Uloží nejlepší skóre do paměti prohlížeče
+                let savedRank = localStorage.getItem("rank_game1");
+                
+                document.getElementById("rank-badge-1").innerText = savedRank;
+                document.getElementById("status-1").style.display = "block"; // Zobrazí zelený text pod hrou
+
+                if (rankLetter === "S") {
+                    document.getElementById("achiev-1").style.display = "block";
+                    localStorage.setItem("achiev_game1_S", "true");
+                }
+            }
+
+            // ROZSVÍCENÍ VÝSLEDKŮ A GRAFŮ (Tohle už tam máš, to zůstává)
+            document.getElementById("stats-panel").style.display = "block"; 
+            document.getElementById("packing-result").style.display = "block";
+
+            // ROZSVÍCENÍ VÝSLEDKŮ A GRAFŮ
+            document.getElementById("stats-panel").style.display = "block"; 
+            document.getElementById("packing-result").style.display = "block";
+            
+            document.getElementById("rank-text").innerText = "Hodnocení: " + rank;
+            
+            if (rank.includes("F")) document.getElementById("rank-text").style.color = "#ef4444";
+            else if (rank.includes("S")) document.getElementById("rank-text").style.color = "#fbbf24";
+            else if (rank.includes("C") || rank.includes("B")) document.getElementById("rank-text").style.color = "#f97316";
+            else document.getElementById("rank-text").style.color = "#10b981";
+
+            document.getElementById("rank-desc").innerText = desc;
+            document.getElementById("btn-return-book").style.display = success ? "inline-block" : "none";
+        }
+
+        function updateBookLocks() {
+             const now = new Date(); // ZAKOMENTOVÁNO PRO TESTOVÁNÍ
+            //const now = new Date(2027, 0, 6, 12, 0, 0); // Falešný čas: 6. ledna 2027
+
+            // Projdeme všech 13 her...
+            for (let i = 1; i <= 13; i++) {
+                let gameBtn = document.getElementById("game-" + i);
+                if (gameBtn) {
+                    // Pokud ještě nenastal čas, přidáme CSS třídu se zámečkem
+                    if (now < unlockDates[i]) {
+                        gameBtn.classList.add("locked-game");
+                    } else {
+                        gameBtn.classList.remove("locked-game");
+                    }
+                }
+            }
+
+            // --- NOVÉ: KONTROLA ULOŽENÝCH ACHIEVEMENTŮ ---
+            // Zkontroluje, jestli už má zapsaný úspěch pro Hru 1
+            if (localStorage.getItem("achiev_game1_S") === "true") {
+                let achiev1 = document.getElementById("achiev-1");
+                if (achiev1) achiev1.style.display = "block";
+            }
+
+            // NAČTENÍ ACHIEVEMENTU
+            if (localStorage.getItem("achiev_game1_S") === "true") {
+                let achiev1 = document.getElementById("achiev-1");
+                if (achiev1) achiev1.style.display = "block";
+            }
+
+            // --- NOVÉ: NAČTENÍ DOKONČENÍ A ZNÁMKY (Hra 1) ---
+            const savedRank1 = localStorage.getItem("rank_game1");
+            if (savedRank1) {
+                let status1 = document.getElementById("status-1");
+                let badge1 = document.getElementById("rank-badge-1");
+                if (status1 && badge1) {
+                    badge1.innerText = savedRank1;
+                    status1.style.display = "block";
+                }
+            }
+
+            // === TADY ZAČÍNÁ KROK 3 (Paměť pro Hru 2) ===
+            if (localStorage.getItem("rank_game2") === "Splněno") {
+                let status2 = document.getElementById("status-2");
+                if (status2) status2.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game2_Korab") === "true") {
+                let achiev2 = document.getElementById("achiev-2");
+                if (achiev2) achiev2.style.display = "block";
+            }
+            // PAMĚŤ PRO HRU 3 (Vesmír)
+            if (localStorage.getItem("rank_game3") === "Splněno") {
+                let status3 = document.getElementById("status-3");
+                if (status3) status3.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game3_Vesmir") === "true") {
+                let achiev3 = document.getElementById("achiev-3");
+                if (achiev3) achiev3.style.display = "block";
+            }
+
+            // Kontrola po obnovení stránky
+            if (localStorage.getItem("rank_game4") === "Splněno") {
+                let status4 = document.getElementById("status-4");
+                if (status4) status4.style.display = "block";
+                }
+    
+            if (localStorage.getItem("achiev_game4_Geo") === "true") {
+                let achiev4 = document.getElementById("achiev-4");
+                if (achiev4) achiev4.style.display = "block";
+                }
+
+                // PAMĚŤ PRO HRU 5 (Tetris)
+            if (localStorage.getItem("rank_game5") === "Splněno") {
+                let status5 = document.getElementById("status-5");
+                if (status5) status5.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game5_Tetris") === "true") {
+                let achiev5 = document.getElementById("achiev-5");
+                if (achiev5) achiev5.style.display = "block";
+            }
+
+            // PAMĚŤ PRO HRU 6 (Tatry Surfers)
+            if (localStorage.getItem("rank_game6") === "Splněno") {
+                let status6 = document.getElementById("status-6");
+                if (status6) status6.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game6_TatryRun") === "true") {
+                let achiev6 = document.getElementById("achiev-6");
+                if (achiev6) achiev6.style.display = "block";
+            }
+
+            // PAMĚŤ PRO HRU 7 (Sudoku)
+            if (localStorage.getItem("rank_game7") === "Splněno") {
+                let status7 = document.getElementById("status-7");
+                if (status7) status7.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game7_Sudoku") === "true") {
+                let achiev7 = document.getElementById("achiev-7");
+                if (achiev7) achiev7.style.display = "block";
+            }
+
+            // PAMĚŤ PRO HRU 8 (Silvestr)
+            if (localStorage.getItem("rank_game8") === "Splněno") {
+                let status8 = document.getElementById("status-8");
+                if (status8) status8.style.display = "block";
+            }
+            // Načtení achievementu
+            if (localStorage.getItem("achiev_game8_Silvestr") === "true") {
+                let achiev8 = document.getElementById("achiev-8");
+                if (achiev8) achiev8.style.display = "block";
+            }
+
+            // PAMĚŤ PRO HRU 9 (Wordle)
+            if (localStorage.getItem("rank_game9") === "Splněno") {
+                let status9 = document.getElementById("status-9");
+                if (status9) status9.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game9_Wordle") === "true") {
+                let achiev9 = document.getElementById("achiev-9");
+                if (achiev9) achiev9.style.display = "block";
+            }
+
+                // PAMĚŤ PRO HRU 10 (Fotbal)
+            if (localStorage.getItem("rank_game10") === "Splněno") {
+                let status10 = document.getElementById("status-10");
+                if (status10) status10.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game10_Fotbal") === "true") {
+                let achiev10 = document.getElementById("achiev-10");
+                if (achiev10) achiev10.style.display = "block";
+            }
+
+            // PAMĚŤ PRO HRU 11 (Mapa Filipín)
+            if (localStorage.getItem("rank_game11") === "Splněno") {
+                let status11 = document.getElementById("status-11");
+                if (status11) status11.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game11_Mapa") === "true") {
+                let achiev11 = document.getElementById("achiev-11");
+                if (achiev11) achiev11.style.display = "block";
+            }
+
+            // PAMĚŤ PRO HRU 12 (RPG)
+            if (localStorage.getItem("rank_game12") === "Splněno") {
+                let status12 = document.getElementById("status-12");
+                if (status12) status12.style.display = "block";
+            }
+            if (localStorage.getItem("achiev_game12") === "true") {
+                let achiev12 = document.getElementById("achiev-12");
+                if (achiev12) achiev12.style.display = "block";
+            }
+
+            // PAMĚŤ PRO FINÁLE (5. Leden)
+if (localStorage.getItem("rank_game13") === "Splněno") {
+    unlockFinaleSpread();
+}
+if (localStorage.getItem("achiev_game13") === "true") {
+    const achiev13 = document.getElementById("achiev-13");
+    if (achiev13) achiev13.style.display = "block";
+}
+
+        } // <-- Toto je konec funkce updateBookLocks()
+
+// Naslouchání zprávám z iframů (Parkmaster)
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'parkmaster_win') {
+                
+                localStorage.setItem("rank_game2", "Splněno");
+                
+                // Zvládla to s dodávkou?
+                if (event.data.dodavka === true) {
+                    localStorage.setItem("achiev_game2_Korab", "true");
+                    
+                    // VELKÁ GRATULACE!
+                    alert("🏆 PARKMASTER! \n\nSlibuju, že už se nebudu tolik bát, když k tobě vlezu do auta");
+                    
+                    let achiev2 = document.getElementById("achiev-2");
+                    if (achiev2) achiev2.style.display = "block";
+                } else {
+                    // POKUD TO ZVLÁDLA S MENŠÍM AUTEM (Poškádlíme ji)
+                    alert("✅ Dokončeno.\n\n(Tip: Pokud chceš získat achievement, musíš to zaparkovat s tím největším autem. Taky tě mám rád Hanii <33)");
+                }
+
+                // Zavření hry
+                closeMinigame(2);
+
+                // Zobrazí zelený text pod hrou v knize
+                let status2 = document.getElementById("status-2");
+                if (status2) {
+                    status2.style.display = "block";
+                }
+
+                // --- ZACHYCENÍ BĚŽNÉ VÝHRY (HRA 4) ---
+                if (event.data && event.data.type === 'geo_win') {
+                 localStorage.setItem("rank_game4", "Splněno");
+                 let status4 = document.getElementById("status-4");
+                 if (status4) status4.style.display = "block";
+                }
+    
+    // --- ZACHYCENÍ TAJNÉHO ACHIEVEMENTU (HRA 4) ---
+                 if (event.data && event.data.type === 'geo_secret_win') {
+                localStorage.setItem("achiev_game4_Geo", "true");
+                let achiev4 = document.getElementById("achiev-4");
+                if (achiev4) achiev4.style.display = "block";
+                }
+
+    // --- ZAVŘENÍ HRY 4 Z IFRAMU ---
+                if (event.data && event.data.type === 'geo_close') {
+                     closeMinigame(4);
+                 }
+            }
+
+         
+            // --- ZACHYCENÍ BĚŽNÉ VÝHRY (15 SOUHVĚZDÍ) ---
+            // Jen tiše rozsvítí zelenou fajfku v deníku, ale nezavírá hru!
+            if (event.data && event.data.type === 'vesmir_win') {
+                localStorage.setItem("rank_game3", "Splněno");
+                let status3 = document.getElementById("status-3");
+                if (status3) status3.style.display = "block";
+            }
+            
+            // --- ZACHYCENÍ TAJNÉHO ACHIEVEMENTU (3 ZÁHADY) ---
+            // Jen tiše rozsvítí achievement, nezavírá hru!
+            if (event.data && event.data.type === 'vesmir_secret_win') {
+                localStorage.setItem("achiev_game3_Vesmir", "true"); 
+                let achiev3 = document.getElementById("achiev-3");
+                if (achiev3) achiev3.style.display = "block";
+            }
+
+            // --- ZAVŘENÍ HRY ---
+            // Vykoná se, až když ve vesmíru sama klikne na "Zpět do deníku"
+            if (event.data && event.data.type === 'vesmir_close') {
+                closeMinigame(3);
+            }
+
+            // --- ZACHYCENÍ BĚŽNÉ VÝHRY (HRA 4) ---
+            if (event.data && event.data.type === 'geo_win') {
+                localStorage.setItem("rank_game4", "Splněno");
+                let status4 = document.getElementById("status-4");
+                if (status4) status4.style.display = "block";
+            }
+            
+            // --- ZACHYCENÍ TAJNÉHO ACHIEVEMENTU (HRA 4) ---
+            if (event.data && event.data.type === 'geo_secret_win') {
+                localStorage.setItem("achiev_game4_Geo", "true");
+                let achiev4 = document.getElementById("achiev-4");
+                if (achiev4) achiev4.style.display = "block";
+            }
+
+            // --- ZAVŘENÍ HRY 4 Z IFRAMU ---
+            if (event.data && event.data.type === 'geo_close') {
+                closeMinigame(4); // Zavolá tvoji čistou univerzální funkci
+            }
+
+            // --- ZACHYCENÍ VÝHRY (HRA 5 - TETRIS) ---
+            if (event.data && event.data.type === 'tetris_win') {
+                localStorage.setItem("rank_game5", "Splněno");
+                let status5 = document.getElementById("status-5");
+                if (status5) status5.style.display = "block";
+            }
+            if (event.data && event.data.type === 'tetris_secret_win') {
+                localStorage.setItem("rank_game5", "Splněno");
+                localStorage.setItem("achiev_game5_Tetris", "true");
+                
+                let status5 = document.getElementById("status-5");
+                if (status5) status5.style.display = "block";
+                
+                let achiev5 = document.getElementById("achiev-5");
+                if (achiev5) achiev5.style.display = "block";
+            }
+            if (event.data && event.data.type === 'tetris_close') {
+                closeMinigame(5);
+            }
+
+            // --- ZACHYCENÍ VÝHRY (HRA 6 - TATRY SURFERS) ---
+            if (event.data && event.data.type === 'tatryrun_win') {
+                localStorage.setItem("rank_game6", "Splněno");
+                let status6 = document.getElementById("status-6");
+                if (status6) status6.style.display = "block";
+            }
+            if (event.data && event.data.type === 'tatryrun_secret_win') {
+                localStorage.setItem("rank_game6", "Splněno");
+                localStorage.setItem("achiev_game6_TatryRun", "true");
+                
+                let status6 = document.getElementById("status-6");
+                if (status6) status6.style.display = "block";
+                
+                let achiev6 = document.getElementById("achiev-6");
+                if (achiev6) achiev6.style.display = "block";
+            }
+            if (event.data && event.data.type === 'tatryrun_close') {
+                closeMinigame(6);
+            }
+
+            // --- ZACHYCENÍ VÝHRY (HRA 7 - SUDOKU) ---
+            if (event.data && event.data.type === 'sudoku_win') {
+                localStorage.setItem("rank_game7", "Splněno");
+                let status7 = document.getElementById("status-7");
+                if (status7) status7.style.display = "block";
+            }
+            if (event.data && event.data.type === 'sudoku_secret_win') {
+                localStorage.setItem("rank_game7", "Splněno"); 
+                localStorage.setItem("achiev_game7_Sudoku", "true");
+                let status7 = document.getElementById("status-7");
+                if (status7) status7.style.display = "block";
+                let achiev7 = document.getElementById("achiev-7");
+                if (achiev7) achiev7.style.display = "block";
+            }
+            if (event.data && event.data.type === 'sudoku_close') {
+                closeMinigame(7);
+            }
+
+            // --- ZACHYCENÍ VÝHRY (HRA 9 - WORDLE) ---
+            if (event.data && event.data.type === 'wordle_win') {
+                localStorage.setItem("rank_game9", "Splněno");
+                let status9 = document.getElementById("status-9");
+                if (status9) status9.style.display = "block";
+            }
+            if (event.data && event.data.type === 'wordle_secret_win') {
+                localStorage.setItem("rank_game9", "Splněno");
+                localStorage.setItem("achiev_game9_Wordle", "true");
+                
+                let status9 = document.getElementById("status-9");
+                if (status9) status9.style.display = "block";
+                
+                let achiev9 = document.getElementById("achiev-9");
+                if (achiev9) achiev9.style.display = "block";
+            }
+            if (event.data && event.data.type === 'wordle_close') {
+                closeMinigame(9);
+            }
+
+            // --- ZACHYCENÍ VÝHRY (HRA 10 - FOTBAL) ---
+            if (event.data && event.data.type === 'fotbal_win') {
+                localStorage.setItem("rank_game10", "Splněno");
+                // Tady si pak doděláš status-10 podle vzoru ostatních her
+            }
+            if (event.data && event.data.type === 'fotbal_secret_win') {
+                localStorage.setItem("rank_game10", "Splněno");
+                localStorage.setItem("achiev_game10_Fotbal", "true");
+                // Tady si pak doděláš achiev-10 podle vzoru ostatních her
+            }
+            if (event.data && event.data.type === 'fotbal_close') {
+                closeMinigame(10);
+            }
+
+            // --- ZACHYCENÍ VÝHRY (HRA 10 - FOTBAL) ---
+            if (event.data && event.data.type === 'fotbal_win') {
+                localStorage.setItem("rank_game10", "Splněno");
+                let status10 = document.getElementById("status-10");
+                if (status10) status10.style.display = "block";
+            }
+            
+            // --- ZACHYCENÍ ACHIEVEMENTU ---
+            if (event.data && event.data.type === 'fotbal_secret_win') {
+                localStorage.setItem("rank_game10", "Splněno");
+                localStorage.setItem("achiev_game10_Fotbal", "true");
+                
+                let status10 = document.getElementById("status-10");
+                if (status10) status10.style.display = "block";
+                
+                let achiev10 = document.getElementById("achiev-10");
+                if (achiev10) achiev10.style.display = "block";
+            }
+            
+            // --- ZAVŘENÍ HRY ---
+            if (event.data && event.data.type === 'fotbal_close') {
+                closeMinigame(10);
+            }
+
+            // --- ZACHYCENÍ VÝHRY (HRA 11 - MAPA FILIPÍN) ---
+            if (event.data && event.data.type === 'filipiny_win') {
+                localStorage.setItem("rank_game11", "Splněno");
+                let status11 = document.getElementById("status-11");
+                if (status11) status11.style.display = "block";
+            }
+            if (event.data && event.data.type === 'filipiny_secret_win') {
+                // Přidání achievementu, ale nemusí nutně zavřít mapu (může chtít pokračovat ve výběru)
+                localStorage.setItem("achiev_game11_Mapa", "true");
+                let achiev11 = document.getElementById("achiev-11");
+                if (achiev11) achiev11.style.display = "block";
+            }
+            if (event.data && event.data.type === 'filipiny_close') {
+                closeMinigame(11);
+            }
+
+            // --- ZACHYCENÍ VÝHRY (HRA 12 - RPG) ---
+            if (event.data && event.data.type === 'rpg_win') {
+                localStorage.setItem("rank_game12", "Splněno");
+                localStorage.setItem("achiev_game12", "true");
+                let status12 = document.getElementById("status-12");
+                let achiev12 = document.getElementById("achiev-12");
+                if (status12) status12.style.display = "block";
+                if (achiev12) achiev12.style.display = "block";
+            }
+            if (event.data && event.data.type === 'rpg_close') {
+                closeMinigame(12);
+            }
+
+
+            if (event.data && event.data.type === 'cat_close') {
+    closeCatRoom();
+}
+
+if (event.data && event.data.type === 'secret_close') {
+                closeSecretRoom();
+            }
+        });
+
+        // ===== ČASOVÁ OSA PRO FINÁLNÍ NAHRÁVKU =====
+// ===== ČASOVÁ OSA PRO FINÁLNÍ NAHRÁVKU (6:28) =====
+const FINALE_SYNC_OFFSET = 0; // posun titulků v sekundách: kladné číslo = titulky později, záporné = dřív
+const FINALE_TIMELINE = [
+    { time: 2.11, text: "I made this whole diary mostly so that at the very end, I could tell you something I sometimes struggle to put into normal words.", photo: "foto1.jpg" },
+    { time: 12.59, text: "Not simply just because of me, but because the way I see you, what you mean to me, and how much I appreciate you can barely be put into words at all." },
+    { time: 25.63, text: "You're probably surprised right now that not only am I recording a voice message for you, I'm also doing it in English...", photo: "foto2.jpg" },
+    { time: 35.01, text: "...which you know are two things I absolutely hate and never do." },
+    { time: 41.39, text: "Yet it wasn't even that hard to realize that with you, I don't mind them at all." },
+    { time: 48.62, text: "...And I actually kind of enjoy doing them for you." },
+    { time: 53.38, text: "With you, I feel like I can just be myself." },
+    { time: 59.34, text: "...I don't have to feel embarrassed about the things I do, and I know you'd never judge me for who I am." },
+    { time: 68.1, text: "It's honestly unbelievable how good it feels just being around you.", photo: "foto3.jpg" },
+    { time: 74.5, text: "When I look back at this past year, I keep thinking about how insanely lucky I am that you became such a big part of my life." },
+    { time: 86.72, text: "You have no idea how many times just your presence, a single text, or simply spending time together managed to make my whole day better." },
+    { time: 99.34, text: "When you wrote to me for my last birthday that you feel safe around me and that you can be yourself with me... that meant so much to me." },
+    { time: 111.9, text: "Because that is exactly how I feel with you.", photo: "foto4.jpg" },
+    { time: 116.12, text: "We can laugh at completely stupid things, climb mountains together, play Sudoku on the train, or just sit in silence..." },
+    { time: 129.51, text: "...and in all those moments, I always think to myself that there's nowhere else in the world I'd rather be." },
+    { time: 140.06, text: "That this is the exact moment I want to remember forever.", photo: "foto5.jpg" },
+    { time: 144.93, text: "I also want you to know something that I maybe don't say enough." },
+    { time: 150.39, text: "You matter. A lot.", photo: "foto6.jpg" },
+    { time: 154.73, text: "And I really hope you never start believing that you don't." },
+    { time: 159.09, text: "I hope you never feel like you're bothering someone, that you're not important enough," },
+    { time: 165.72, text: "...that people would be better off without you, or that your presence doesn't make a difference." },
+    { time: 172.67, text: "Because it does. It really does." },
+    { time: 177.39, text: "I know that sometimes you overthink things, and sometimes you worry about other people more than about yourself." },
+    { time: 185.87, text: "I've seen it in the way you care about me, even in completely stupid situations.", photo: "foto7.jpg" },
+    { time: 193.22, text: "You worry about whether I'll get enough sleep, whether I have to travel too far, whether something will be too much for me, whether I'm okay the next day." },
+    { time: 207.12, text: "You think about these things even when you don't have to. And I want you to know that I notice it." },
+    { time: 214.28, text: "I notice you. I notice how much you care. I notice the little things you do." },
+    { time: 221.77, text: "I remember the moments when you tried to help me, the times when you were worried about me," },
+    { time: 228.65, text: "...and even the moments when you probably thought you were doing absolutely nothing special." },
+    { time: 235.53, text: "But you are not \"nothing special\" to me.", photo: "foto8.jpg" },
+    { time: 239.47, text: "There are still so many places to go, things to do, food to eat, and probably way too many plans to organize." },
+    { time: 249.86, text: "And I would really, really love to experience a lot of them with you.", photo: "foto9.jpg" },
+    { time: 255.62, text: "I don't know what the future will look like." },
+    { time: 258.82, text: "...We'll both change, meet new people, go to different places, get busy, deal with our own problems, and probably lose track of time sometimes." },
+    { time: 273.38, text: "That's just how life works. But I really hope that somewhere in all of that, we'll always find our way back to each other." },
+    { time: 283.84, text: "Because I don't want you to be just someone I used to know." },
+    { time: 288.96, text: "I want you to be one of those people I can look back at years from now and think: \"I'm really glad I met her.\"", photo: "foto10.jpg" },
+    { time: 298.88, text: "And actually... I already know that I will." },
+    { time: 303.37, text: "For your birthday, I wish you a year where you have just as much peace and space as you give to the people around you." },
+    { time: 314.78, text: "You have this rare ability to create a space where someone doesn't have to pretend or adjust to anything. They can just be." },
+    { time: 325.01, text: "And honestly, that's harder to find nowadays than band-aids in a wallet when you actually need them.", photo: "foto11.jpg" },
+    { time: 333.82, text: "I wish for you to be truly, genuinely happy." },
+    { time: 338.58, text: "...For all the good you put out into the world to come right back to you." },
+    { time: 344.42, text: "For you to never doubt how important you are and how much you mean to me." },
+    { time: 349.7, text: "And no matter what happens in life, I want you to know that I will always be here for you." },
+    { time: 358.59, text: "...That with me, you'll always have a place where you can hide from the whole world, cry it out, or just laugh." },
+    { time: 367.68, text: "Whatever happens, I know that having you in my life is one of the best things that ever happened to me.", photo: "foto12.jpg" },
+    { time: 377.34, text: "Všechno nejlepší k narozeninám, Hani. S láskou, tvůj oblíbený zloděj frází. Miluju tě.", photo: "foto13.jpg" }
+];
+
+let finaleLastIndex = -1;
+
+// Přidej do startMinigame(gameId):
+// else if (gameId === 13) { openFinaleIntro(); }
+// Texty pro úvodní Stardew dialog (tady si je pak klidně přepiš)
+const finaleIntroPages = [
+    "Ahoj Haniii, tak jsi se mi úspěšně proklikala až na úplně poslední stránku deníku.",
+    "Reálně to vypadá, že jsem to snad i stihl dodělat",
+    "Dneska už pro tebe nemám žádnou hru, jen něco trochu víc osobnějšího.",
+    "Než klikneš na Spustit, vezmi si prosím sluchátka a udělej si na chvíli pohodlí.",
+    "PŘEDEM DÁVÁM ALE VELKÝ DISCLAIMER: Jestli si chceš ušetřit uši a trapnost, i bez zvuku se to dá 😂", 
+    "Chvíli jsem myslel, že to půjde, ale propadam se u toho trapností, nicméně, třeba je to aspoň důkaz toho, že mi na tobě vážně záleží", 
+    "Prosím jenom, ber to s velkou nadsázkou, slyšel jsem to, vim jaký to je 😂",
+    "Mám tě rád ju <3"
+];
+
+let finaleIntroPage = 0;
+let finaleIntroChar = 0;
+let finaleFallbackTimer = null;
+
+function openFinaleIntro() {
+    const c = document.getElementById("game-13-container");
+    finaleIntroPage = 0;
+    finaleIntroChar = 0;
+    document.getElementById("finale-dialogue-text").innerHTML = "";
+    document.getElementById("finale-next-btn").style.display = "none";
+    document.getElementById("finale-start-btn").style.display = "none";
+
+    c.style.display = "flex";
+    setTimeout(() => {
+        c.style.opacity = "1";
+        setTimeout(typeFinaleIntro, 400);
+    }, 50);
+}
+
+function typeFinaleIntro() {
+    const txt = finaleIntroPages[finaleIntroPage];
+    if (finaleIntroChar < txt.length) {
+        document.getElementById("finale-dialogue-text").innerHTML += txt.charAt(finaleIntroChar);
+        finaleIntroChar++;
+        setTimeout(typeFinaleIntro, 40);
+    } else {
+        if (finaleIntroPage < finaleIntroPages.length - 1) {
+            document.getElementById("finale-next-btn").style.display = "block";
+        } else {
+            document.getElementById("finale-start-btn").style.display = "block";
+        }
+    }
+}
+
+function nextFinaleIntroPage() {
+    document.getElementById("finale-next-btn").style.display = "none";
+    document.getElementById("finale-dialogue-text").innerHTML = "";
+    finaleIntroChar = 0;
+    finaleIntroPage++;
+    typeFinaleIntro();
+}
+
+let finalePreloaded = false;
+
+function updateFinaleCues(now) {
+    const sub = document.getElementById("finale-subtitle");
+    const photo = document.getElementById("finale-photo");
+    const bar = document.querySelector("#finale-progress span");
+    const audio = document.getElementById("finale-audio");
+
+    // fotky se načtou předem, aby se při přepnutí nic nezasekávalo
+    if (!finalePreloaded) {
+        finalePreloaded = true;
+        FINALE_TIMELINE.forEach(c => { if (c.photo) { const im = new Image(); im.src = c.photo; } });
+    }
+
+    // tenká linka postupu dole
+    if (bar) {
+        const total = (audio && isFinite(audio.duration) && audio.duration > 0)
+            ? audio.duration : FINALE_TIMELINE[FINALE_TIMELINE.length - 1].time + 5;
+        bar.style.width = Math.min(100, (now / total) * 100) + "%";
+    }
+
+    const t = now - FINALE_SYNC_OFFSET;
+    let idx = -1;
+    for (let i = 0; i < FINALE_TIMELINE.length; i++) {
+        if (t >= FINALE_TIMELINE[i].time) idx = i; else break;
+    }
+    if (idx === -1 || idx === finaleLastIndex) return;
+    finaleLastIndex = idx;
+    const cue = FINALE_TIMELINE[idx];
+
+    clearTimeout(sub._swap);
+    sub.classList.remove("show");
+    sub._swap = setTimeout(() => {
+        sub.textContent = cue.text;
+        sub.classList.add("show");
+    }, 220);
+
+    if (cue.photo !== undefined) {
+        clearTimeout(photo._swap);
+        photo.classList.remove("show");
+        if (cue.photo) {
+            photo._swap = setTimeout(() => {
+                photo.style.setProperty("--tilt", (idx % 2 ? 1.6 : -1.6) + "deg");
+                photo.src = cue.photo;
+                const reveal = () => photo.classList.add("show");
+                if (photo.decode) photo.decode().then(reveal, reveal); else reveal();
+            }, 450);
+        }
+    }
+}
+
+function finishFinalePlayback() {
+    clearInterval(finaleFallbackTimer);
+    const screen = document.getElementById("finale-screen");
+    const sub = document.getElementById("finale-subtitle");
+    const photo = document.getElementById("finale-photo");
+
+    sub.classList.remove("show");
+    photo.classList.remove("show");
+
+    setTimeout(() => {
+        unlockFinaleSpread();
+        const storyScreen = document.getElementById("story-screen");
+        storyScreen.style.display = "flex";
+        storyScreen.style.opacity = "1";
+        storyScreen.style.pointerEvents = "auto";
+
+        screen.classList.remove("active");
+        setTimeout(() => { screen.style.display = "none"; }, 1500);
+    }, 1200);
+}
+
+function startFinalePlayback() {
+    const intro = document.getElementById("game-13-container");
+    const screen = document.getElementById("finale-screen");
+    const audio = document.getElementById("finale-audio");
+    const sub = document.getElementById("finale-subtitle");
+    const photo = document.getElementById("finale-photo");
+
+    intro.style.opacity = "0";
+    setTimeout(() => { intro.style.display = "none"; }, 500);
+
+    finaleLastIndex = -1;
+    clearInterval(finaleFallbackTimer);
+    sub.textContent = "";
+    sub.classList.remove("show");
+    photo.classList.remove("show");
+
+    screen.style.display = "flex";
+    setTimeout(() => { screen.classList.add("active"); }, 50);
+
+    audio.currentTime = 0;
+    audio.ontimeupdate = () => updateFinaleCues(audio.currentTime);
+    audio.onended = () => finishFinalePlayback();
+
+    setTimeout(() => {
+        audio.play().catch(() => {
+            // Záložní časovač, pokud ještě nemáš ve složce finale.mp3
+            let simTime = 0;
+            const endTime = FINALE_TIMELINE[FINALE_TIMELINE.length - 1].time + 5;
+            updateFinaleCues(0);
+            finaleFallbackTimer = setInterval(() => {
+                simTime += 0.25;
+                updateFinaleCues(simTime);
+                if (simTime >= endTime) finishFinalePlayback();
+            }, 250);
+        });
+    }, 1200);
+}
+
+function unlockFinaleSpread() {
+    localStorage.setItem("rank_game13", "Splněno");
+    localStorage.setItem("achiev_game13", "true");
+
+    // NOVÉ: Bonusové tickety pro kočku po dokončení celého deníku (jen jednou)
+    if (localStorage.getItem("cat_finale_bonus") !== "true") {
+        localStorage.setItem("cat_finale_bonus", "true");
+        let catState = { tickets: 0, lastClaim: '', unlocked: [], equipped: { head: null, eyes: null, neck: null, desk: null } };
+        try {
+            const saved = JSON.parse(localStorage.getItem("cat_room_state"));
+            if (saved) catState = { ...catState, ...saved };
+        } catch (e) {}
+        catState.tickets = (catState.tickets || 0) + 10;
+        localStorage.setItem("cat_room_state", JSON.stringify(catState));
+    }
+
+    const achiev = document.getElementById("achiev-13");
+    const status = document.getElementById("status-13");
+    const closeBtn = document.getElementById("close-diary-btn");
+    const rightPage = document.getElementById("finale-right-page");
+
+    if (achiev) achiev.style.display = "block";
+    if (status) status.style.display = "block";
+    if (closeBtn) closeBtn.style.display = "inline-block";
+    if (rightPage) {
+        rightPage.style.display = "flex";
+        setTimeout(() => { rightPage.classList.add("unlocked"); }, 100);
+    }
+
+    updateSecretButton();
+}
+
+
+function closeDiaryToMenu() {
+    closeStory();
+}
+
+
+function openCatRoom() {
+    let menu = document.querySelector(".menu-container");
+    menu.style.opacity = "0";
+    menu.style.pointerEvents = "none";
+
+    let bg = document.getElementById("main-bg");
+    bg.style.transformOrigin = "58% 77%"; // Přesně na černou kočku na stole
+    bg.style.transform = "scale(5.5)";
+
+    setTimeout(() => {
+        bg.style.opacity = "0";
+        let catScreen = document.getElementById("cat-room-screen");
+        document.getElementById("cat-room-iframe").src = "kocka.html";
+        catScreen.style.display = "block";
+        setTimeout(() => { catScreen.style.opacity = "1"; }, 50);
+    }, 1500);
+}
+
+function closeCatRoom() {
+    let catScreen = document.getElementById("cat-room-screen");
+    let bg = document.getElementById("main-bg");
+    let menu = document.querySelector(".menu-container");
+
+    catScreen.style.opacity = "0";
+    setTimeout(() => {
+        catScreen.style.display = "none";
+        document.getElementById("cat-room-iframe").src = "";
+        bg.style.transform = "scale(1)";
+        bg.style.opacity = "1";
+        setTimeout(() => {
+            menu.style.opacity = "1";
+            menu.style.pointerEvents = "auto";
+        }, 1500);
+    }, 1000);
+}
+
+
+function updateSecretButton() {
+    const btn = document.getElementById("secret-menu-btn");
+    if (!btn) return;
+    if (localStorage.getItem("achiev_game13") === "true") {
+        btn.classList.remove("locked-btn");
+        btn.textContent = "Všechno nejlepší";
+    }
+}
+
+function openSecretRoom() {
+    if (localStorage.getItem("achiev_game13") !== "true") {
+        alert("Tohle tlačítko se odemkne až po dohrání úplně poslední stránky deníku");
+        return;
+    }
+    const scr = document.getElementById("secret-screen");
+    document.getElementById("secret-iframe").src = "tajemstvi.html";
+    scr.style.display = "block";
+    setTimeout(() => { scr.style.opacity = "1"; }, 50);
+}
+
+function closeSecretRoom() {
+    const scr = document.getElementById("secret-screen");
+    scr.style.opacity = "0";
+    setTimeout(() => {
+        scr.style.display = "none";
+        document.getElementById("secret-iframe").src = "";
+    }, 1000);
+}
+    
+    </script>
+</body>
+</html>

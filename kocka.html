@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kočičí koutek</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --wood: #5c3a1e;
+        --wood-dark: #3b2310;
+        --paper: #f4dca2;
+        --ink: #3e2723;
+        --green: #6a7a30;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+        margin: 0; padding: 0; width: 100%; height: 100%;
+        background: #232a19; color: var(--ink);
+        font-family: 'Pixelify Sans', monospace;
+        overflow: hidden; display: flex; flex-direction: column;
+    }
+
+    /* Horní lišta */
+    #top-bar {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 12px 20px; background: rgba(35, 22, 12, 0.92);
+        border-bottom: 4px solid var(--wood); color: #f9f6f0; z-index: 10;
+    }
+    .pill {
+        background: #4a3018; border: 3px solid #92a44b; border-radius: 6px;
+        padding: 6px 14px; font-size: 18px; display: flex; align-items: center; gap: 10px;
+    }
+    .btn {
+        background: var(--green); color: #f9f6f0;
+        border: 4px solid; border-color: #92a44b #3a4417 #3a4417 #92a44b;
+        padding: 8px 16px; font-family: 'Pixelify Sans', monospace; font-size: 17px;
+        cursor: pointer; text-transform: uppercase; text-shadow: 2px 2px 0 #3a4417;
+    }
+    .btn:hover:not(:disabled) { background: #7b8d38; }
+    .btn:active:not(:disabled) { border-color: #3a4417 #92a44b #92a44b #3a4417; }
+    .btn:disabled { background: #555; color: #999; border-color: #777 #333 #333 #777; cursor: not-allowed; text-shadow: none; }
+    .btn.gold { background: #d97706; border-color: #fbbf24 #78350f #78350f #fbbf24; text-shadow: 2px 2px 0 #78350f; }
+    .btn.gold:hover:not(:disabled) { background: #f59e0b; }
+
+    /* Hlavní scéna s kočkou */
+    #stage {
+        flex: 1; position: relative; display: flex; justify-content: center; align-items: center;
+        overflow: hidden; background: #2d3820;
+    }
+    canvas#catCanvas {
+        width: 100%; height: 100%; object-fit: cover;
+        image-rendering: pixelated; cursor: pointer;
+    }
+    #hint {
+        position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+        background: rgba(244, 220, 162, 0.94); border: 3px solid var(--wood);
+        padding: 6px 16px; border-radius: 6px; font-size: 17px;
+        box-shadow: 0 4px 0 rgba(0,0,0,0.35); pointer-events: none; text-align: center;
+    }
+
+    /* Spodní šatník */
+    #wardrobe {
+        background: #3b2615; border-top: 4px solid var(--wood);
+        padding: 10px 16px; display: flex; align-items: center; gap: 10px;
+        overflow-x: auto; z-index: 10; min-height: 76px;
+    }
+    .w-item {
+        flex: none; background: var(--paper); border: 3px solid var(--wood);
+        border-radius: 6px; padding: 6px 12px; cursor: pointer;
+        font-family: 'Pixelify Sans', monospace; font-size: 15px; color: var(--ink);
+        display: flex; align-items: center; gap: 6px; transition: transform 0.1s;
+    }
+    .w-item:hover { transform: translateY(-2px); }
+    .w-item.eq { background: #fde047; border-color: #b45309; box-shadow: 0 0 10px rgba(250,204,21,0.5); }
+    .w-empty { color: #cbd5e1; font-size: 15px; opacity: 0.8; }
+
+    /* Modal: Kolo štěstí */
+    #wheel-modal {
+        position: fixed; inset: 0; background: rgba(10, 12, 8, 0.82);
+        display: none; justify-content: center; align-items: center; z-index: 50;
+    }
+    .modal-box {
+        background: var(--paper); border: 6px solid var(--wood);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.7); padding: 24px 30px;
+        text-align: center; max-width: 440px; width: 92vw; position: relative;
+    }
+    .modal-box h2 { margin: 0 0 14px; font-size: 26px; color: var(--ink); }
+    #wheel-wrap { position: relative; width: 280px; height: 280px; margin: 0 auto 18px; }
+    #wheel-pointer {
+        position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+        width: 0; height: 0; border-left: 14px solid transparent;
+        border-right: 14px solid transparent; border-top: 24px solid #dc2626;
+        z-index: 5; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+    }
+    #wheelCanvas { width: 280px; height: 280px; border-radius: 50%; border: 6px solid var(--wood); }
+    #wheel-result { min-height: 28px; font-size: 19px; font-weight: bold; margin-bottom: 14px; color: #7c2d12; }
+
+    /* Toast */
+    #toast {
+        position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+        background: #14532d; color: #fef08a; border: 3px solid #facc15;
+        padding: 8px 18px; border-radius: 8px; font-size: 18px;
+        opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 60;
+    }
+    /* Testovací tlačítko (před předáním klidně smaž) */
+    #dev-ticket {
+        position: fixed; bottom: 84px; left: 10px; opacity: 0.35; font-size: 12px;
+        background: #000; color: #fff; border: 1px solid #666; padding: 3px 7px; cursor: pointer; z-index: 20;
+    }
+    #dev-ticket:hover { opacity: 1; }
+
+    /* ===== Vylepšení vzhledu ===== */
+    #top-bar { background: linear-gradient(#2e1c0e, #1f1209); box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+    .pill { box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+    .pill.name { cursor: pointer; border-color: #f472b6; }
+    .btn { box-shadow: 0 4px 0 rgba(0,0,0,.35); transition: transform .08s; }
+    .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+    #hint { transition: opacity .6s; }
+    #hint.gone { opacity: 0; }
+    .modal-box { box-shadow: inset 0 0 0 3px #d9bd7e, 0 12px 0 rgba(0,0,0,.35), 0 24px 40px rgba(0,0,0,.6); animation: pop .22s cubic-bezier(.3,1.6,.5,1); }
+    @keyframes pop { from { transform: scale(.85); opacity: 0; } }
+    #name-modal { position: fixed; inset: 0; background: rgba(10,12,8,.82); display: none; justify-content: center; align-items: center; z-index: 55; }
+    .name-row { display: flex; gap: 10px; margin: 6px 0 18px; }
+    #name-input { flex: 1; min-width: 0; font: 22px 'Pixelify Sans', monospace; padding: 8px 12px; text-align: center;
+        background: #fff8e1; color: var(--ink); border: 4px solid var(--wood); user-select: text; }
+    #name-input:focus { outline: none; border-color: var(--green); }
+    #dice { font-size: 26px; padding: 2px 12px; }
+    #dice.roll { animation: roll .6s ease-out; }
+    @keyframes roll { to { transform: rotate(540deg); } }
+    .w-item img { width: 24px; height: 24px; image-rendering: pixelated; }
+    .btn:focus-visible, .w-item:focus-visible, .pill.name:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .modal-box, #dice.roll { animation: none; } }
+    .w-item { border-color: var(--rc, var(--wood)); box-shadow: inset 0 -4px 0 var(--rc, transparent); }
+    #rar-legend { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: -4px 0 12px; font-size: 13px; }
+    #rar-legend span { color: #fff; padding: 1px 8px; border: 2px solid rgba(0,0,0,.45); text-shadow: 1px 1px 0 rgba(0,0,0,.5); }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+    <div style="display:flex; gap:12px; align-items:center;">
+        <div class="pill">🎟️ Tickety: <b id="ticket-count">0</b></div>
+        <div class="pill" id="daily-status" style="font-size:15px;">Dnešní pohlazení čeká</div>
+        <div class="pill name" id="name-pill" tabindex="0" onclick="openName()" title="Přejmenovat">🐈 <b id="cat-name">Bez jména</b></div>
+    </div>
+    <div style="display:flex; gap:10px;">
+        <button class="btn gold" onclick="openWheel()">🎡 Kolo štěstí</button>
+        <button class="btn" onclick="goBack()">← Zpět</button>
+    </div>
+</div>
+
+<div id="stage">
+    <div id="hint">Klikni na kočku a pohlaď ji (1× denně dostaneš 🎟️ ticket)</div>
+    <canvas id="catCanvas" width="320" height="180"></canvas>
+</div>
+
+<div id="wardrobe"></div>
+
+<div id="wheel-modal">
+    <div class="modal-box">
+        <h2>🎡 Kolo štěstí</h2>
+        <div id="wheel-wrap">
+            <div id="wheel-pointer"></div>
+            <canvas id="wheelCanvas" width="280" height="280"></canvas>
+        </div>
+        <div id="rar-legend"></div>
+        <div id="wheel-result">Roztoč kolo za 1 ticket</div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+            <button class="btn gold" id="spin-btn" onclick="spinWheel()">Roztočit (1 🎟️)</button>
+            <button class="btn" onclick="closeWheel()">Zavřít</button>
+        </div>
+    </div>
+</div>
+
+<div id="name-modal">
+    <div class="modal-box">
+        <h2>Vymysly si jméno...😀</h2>
+        <div class="name-row">
+            <input id="name-input" maxlength="12" placeholder="Napiš jméno…" autocomplete="off">
+            <button class="btn gold" id="dice" onclick="rollName()" title="Náhodné jméno">🎲</button>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+            <button class="btn" onclick="saveName()">Potvrdit</button>
+            <button class="btn" onclick="closeName()">Později</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ===== DATABÁZE DOPLŇKŮ =====
+// VLASTNÍ OBRÁZKY: položka s `img` (cesta nebo data:URI, nejlépe PNG s průhledností) se vykreslí jako sprite.
+//   x, y = posun od kotvy (body/desk: základna kočky, head/eyes: roh hlavy), w = šířka ve scéně (320×180)
+// Položka bez `img` se kreslí funkcí ze seznamu DRAW (stejné id).
+// Sloty: 'body' | 'desk' | 'eyes' | 'head'
+const RARITY = {
+    common:    { name: 'Běžný',      col: '#6f9a3a' },
+    rare:      { name: 'Vzácný',     col: '#2f7fd1' },
+    epic:      { name: 'Epický',     col: '#9b4fe0' },
+    legendary: { name: 'Legendární', col: '#e8a21a' }
+};
+const ITEMS = [
+    // TĚLO
+    { id: 'tee_straw', name: 'Jahoda',     slot: 'body', icon: '🍓', rar: 'common' },
+    { id: 'tee67',     name: 'Nekomentuju',            slot: 'body', icon: '🔢', rar: 'common' },
+    { id: 'tee_mch',   name: 'jEŠtě žE můŽemE', slot: 'body', icon: '⏳', rar: 'epic',   x: -14, y: -35, w: 36 },
+    { id: 'coat',      name: 'Kam se chystáš?',   slot: 'body', icon: '🧥', rar: 'epic' },
+    { id: 'hero',      name: 'Haloween',         slot: 'body', icon: '🦸', rar: 'legendary' },
+    // STŮL
+    { id: 'soup',      name: 'Polévka bez rajčat a ananasu',        slot: 'desk', icon: '🍲', rar: 'common' },
+    { id: 'toys',      name: 'Horse and Donkey',        slot: 'desk', icon: '🐴', rar: 'legendary' },
+    { id: 'laptop',    name: 'Za 16k fakt, víc ne',             slot: 'desk', icon: '💻', rar: 'rare' },
+    { id: 'mushroom',  name: 'Dřevěný hříbek',       slot: 'desk', icon: '🍄', rar: 'epic' },
+    // OČI
+    { id: 'heartgl',   name: 'Srdíčkové brýle',      slot: 'eyes', icon: '💗', rar: 'rare' },
+    { id: 'strawgl',   name: 'Jahodové brýle',       slot: 'eyes', icon: '🍓', rar: 'rare' },
+    { id: 'monocle',   name: 'Zlatý monokl',         slot: 'eyes', icon: '🧐', rar: 'common' },
+    { id: 'glasses3d', name: '3D brýle',             slot: 'eyes', icon: '🥽', rar: 'common' },
+    // HLAVA
+    { id: 'cap',       name: 'Bílá čepice',          slot: 'head', icon: '🧢', rar: 'common' },
+    { id: 'bunny',     name: '🐇',          slot: 'head', icon: '', rar: 'rare' },
+    { id: 'nightcap',  name: 'Noční čepice',  slot: 'head', icon: '🌙', rar: 'epic' }
+];
+document.getElementById('rar-legend').innerHTML = Object.values(RARITY).map(r => `<span style="background:${r.col}">${r.name}</span>`).join('');
+
+const imgCache = {};
+function getImg(it) {
+    if (!it.img) return null;
+    if (!imgCache[it.id]) {
+        const im = new Image();
+        im.onload = () => drawWheel();
+        im.src = it.img;
+        imgCache[it.id] = im;
+    }
+    return imgCache[it.id];
+}
+const iconHTML = it => it.img ? `<img src="${it.img}" alt="">` : it.icon;
+ITEMS.forEach(getImg);
+
+// ===== PAMĚŤ (localStorage) =====
+let state = { name: '', tickets: 0, lastClaim: '', unlocked: [], equipped: { head: null, eyes: null, body: null, desk: null } };
+try {
+    const saved = JSON.parse(localStorage.getItem('cat_room_state'));
+    if (saved) state = { ...state, ...saved, equipped: { ...state.equipped, ...(saved.equipped || {}) } };
+} catch(e) {}
+
+state.unlocked = state.unlocked.filter(id => ITEMS.some(i => i.id === id));   // zahodí staré doplňky
+for (const k in state.equipped) if (!ITEMS.some(i => i.id === state.equipped[k])) state.equipped[k] = null;
+
+function saveState() {
+    localStorage.setItem('cat_room_state', JSON.stringify(state));
+}
+
+function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    clearTimeout(showToast.tm);
+    showToast.tm = setTimeout(() => { t.style.opacity = '0'; }, 2600);
+}
+
+function updateUI() {
+    document.getElementById('ticket-count').textContent = state.tickets;
+    const claimed = state.lastClaim === todayKey();
+    const ds = document.getElementById('daily-status');
+    ds.textContent = claimed ? '✓ Dnešní ticket vybrán' : 'Dnešní pohlazení čeká';
+    ds.style.borderColor = claimed ? '#64748b' : '#facc15';
+    document.getElementById('cat-name').textContent = state.name || 'Bez jména';
+    if (state.name) document.getElementById('hint').classList.add('gone');
+
+    // Šatník
+    const w = document.getElementById('wardrobe');
+    if (state.unlocked.length === 0) {
+        w.innerHTML = '<div class="w-empty">Zatím žádné doplňky. Pohlaď kočku a roztoč kolem štěstí</div>';
+    } else {
+        w.innerHTML = state.unlocked.map(id => {
+            const it = ITEMS.find(x => x.id === id);
+            if (!it) return '';
+            const isEq = state.equipped[it.slot] === id;
+            return `<button class="w-item ${isEq ? 'eq' : ''}" style="--rc:${RARITY[it.rar].col}" title="${RARITY[it.rar].name}" onclick="toggleEquip('${id}')">${iconHTML(it)} ${it.name}</button>`;
+        }).join('');
+    }
+}
+
+function toggleEquip(id) {
+    const it = ITEMS.find(x => x.id === id);
+    if (!it) return;
+    state.equipped[it.slot] = (state.equipped[it.slot] === id) ? null : id;
+    saveState();
+    updateUI();
+}
+
+function addTestTicket() {
+    state.tickets++;
+    saveState();
+    updateUI();
+    showToast('+1 testovací ticket 🎟️');
+}
+
+// ===== PIXEL-ART SCÉNA & ANIMACE KOČKY =====
+const cv = document.getElementById('catCanvas');
+const ctx = cv.getContext('2d');
+let tick = 0, happyTimer = 0, hearts = [];
+let eyeC = { x: 171, y: 106 };                // střed očí (pro sledování kurzoru)
+let look = { x: 0, y: 0 }, lookTo = { x: 0, y: 0 };
+
+const px = (col, x, y, w=1, h=1) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+let G = {};   // poloha kočky pro doplňky (nastavuje drawScene)
+const shape = (rows, col, x, y, k = 1) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c === '1') px(col, x + i * k, y + j * k, k, k); }));
+const HEART = ['0110110','1111111','1111111','0111110','0011100','0001000'];
+const BERRY = ['1111111','1111111','0111110','0111110','0011100','0001000'];
+const PAW = ['1010101','1010101','0111110','0111110','0011100'];
+const GLYPH = { 6: ['111','100','111','101','111'], 7: ['111','001','001','010','010'] };
+const steam = (x, y) => { for (let i = 0; i < 3; i++) { const t = (tick / 2 + i * 14) % 40; px(`rgba(255,255,255,${0.35 - t / 130})`, x + i * 4 + Math.sin(t / 5 + i) * 2, y - t / 3, 2, 2); } };
+
+const art = (rows, pal, x, y, k = 1) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) px(pal[ch], x + i * k, y + j * k, k, k); }));
+const FONT = {
+    S: ['111','100','111','001','111'], T: ['111','010','010','010','010'], R: ['110','101','110','101','101'],
+    A: ['010','101','111','101','101'], W: ['10001','10001','10101','10101','01010'],
+    4: ['101','101','111','001','001'], 3: ['111','001','111','001','111'], 6: ['111','100','111','101','111'],
+    7: ['111','001','001','010','010'], ':': ['0','1','0','1','0']
+};
+function text(str, x, y, col, k = 1) {
+    [...str].forEach(ch => { const g = FONT[ch]; art(g, { 1: col }, x, y, k); x += (g[0].length + 1) * k; });
+}
+const STRAWB = ['..g.G.g..', '.gGgGgGg.', '.RRRRRRR.', 'RHRRRRRRD', 'RHRYRRYRD', 'RRRRYRRRD', '.RYRRRYR.', '.RRRYRRD.', '..RRRRD..', '...RRD...'];
+const STRAWB_PAL = { R: '#ef4444', D: '#b91c1c', H: '#fca5a5', Y: '#fde047', g: '#4ade80', G: '#15803d' };
+const BOAT = ['.......W.......', '......WWW......', '.....WWWWW.....', '....WWWwWWW....', 'WWWWWWWWWWWWWWW', '.WWWWWWWWWWWWW.'];
+const PINK = { base: '#f08ac4', light: '#f8b4dc', shade: '#d65fa3', edge: '#9d3a78' };
+const NAVY = { base: '#2c4590', light: '#4a66c0', shade: '#1f3070', edge: '#111a45' };
+const YELL = { base: '#facc15', light: '#fde68a', shade: '#d9a40a', edge: '#8a5a06' };
+const COAT = { base: '#32323f', light: '#4d4d60', shade: '#22222c', edge: '#101016' };
+const GREY = { base: '#7b8494', light: '#9aa3b2', shade: '#5f6877', edge: '#2f3541' };
+
+// Oblečení: obrys, světlo nahoře, stín dole, záhyby a rukáv přes přední tlapku
+function garment({ cx, cy, b }, c, long) {
+    const x0 = cx - 28, y0 = cy - 33 + b, y1 = long ? cy : cy - 4, h = y1 - y0;
+    px(c.edge, x0 + 2, y0, 44, h); px(c.edge, x0, y0 + 2, 48, h - 2);
+    px(c.base, x0 + 3, y0 + 1, 42, h - 2); px(c.base, x0 + 1, y0 + 3, 46, h - 4);
+    px(c.light, x0 + 4, y0 + 1, 40, 2); px(c.light, x0 + 8, y0 + 8, 1, 6);
+    px(c.shade, x0 + 2, y1 - 4, 44, 3); px(c.shade, x0 + 16, y0 + 9, 1, 10); px(c.shade, x0 + 31, y0 + 7, 1, 12);
+    px(c.edge, cx + 8, cy - 17, 15, 13); px(c.base, cx + 9, cy - 16, 13, 11);
+    px(c.light, cx + 9, cy - 16, 13, 2); px(c.shade, cx + 9, cy - 8, 13, 3);
+}
+
+const DRAW = {
+    // --- TĚLO (kreslí se před hlavou) ---
+    tee_straw: g => {
+        garment(g, PINK); const y0 = g.cy - 33 + g.b;
+        text('STRAW', g.cx - 14, y0 + 4, '#fff'); art(STRAWB, STRAWB_PAL, g.cx - 8, y0 + 11);
+    },
+    tee_mch: g => {
+        garment(g, NAVY); const y0 = g.cy - 33 + g.b;
+        art(BOAT, { W: '#fff', w: '#c7d2fe' }, g.cx - 11, y0 + 3);
+        text('4:36', g.cx - 17, y0 + 11, '#fff', 2);
+        px('#f43f7a', g.cx - 11, y0 + 22, 12, 1); px('#fff', g.cx - 11, y0 + 24, 9, 1);
+    },
+    tee67: g => {
+        garment(g, YELL); const y0 = g.cy - 33 + g.b;
+        text('67', g.cx - 13, y0 + 9, '#a16207', 3); text('67', g.cx - 14, y0 + 8, '#1f2937', 3);
+    },
+    coat: g => {
+        garment(g, COAT, true); const { cx, cy, b } = g, y0 = cy - 33 + b;
+        px('#101016', cx + 7, y0 + 3, 2, cy - y0 - 3);
+        px('#4d4d60', cx + 1, y0 + 1, 6, 9); px('#4d4d60', cx + 9, y0 + 1, 6, 9);
+        px('#32323f', cx + 3, y0 + 3, 3, 5); px('#32323f', cx + 10, y0 + 3, 3, 5);
+        px('#1a1a22', cx - 28, y0 + 17, 48, 3); px('#c0c8d4', cx + 3, y0 + 17, 5, 3);
+        px('#c0c8d4', cx + 10, y0 + 11, 2, 2); px('#c0c8d4', cx + 10, y0 + 25, 2, 2); px('#101016', cx - 14, cy - 9, 1, 9);
+    },
+    hero: g => {
+        garment(g, GREY); const { cx, cy, b } = g, mx = cx + 5, y1 = cy - 33 + b + 2;
+        for (let j = 0; j < 22; j++) {                                    // rozepnutá košile a modrý oblek
+            const wS = 9 - (j >> 3), wB = wS - 2;
+            px('#5f6877', mx - wS - 2, y1 + j, 2, 1); px('#f1f5f9', mx - wS, y1 + j, wS * 2, 1); px('#2563eb', mx - wB, y1 + j, wB * 2, 1);
+        }
+        [12, 12, 12, 11, 10, 8, 6, 4, 2].forEach((w, j) => {            // vlastní erb
+            px('#dc2626', mx - w / 2, y1 + 1 + j, w, 1); px('#991b1b', mx - w / 2, y1 + 1 + j, 1, 1); px('#991b1b', mx + w / 2 - 1, y1 + 1 + j, 1, 1);
+        });
+        px('#991b1b', mx - 6, y1 + 1, 12, 1); shape(PAW, '#facc15', mx - 3, y1 + 3);
+    },
+    // --- STŮL ---
+    soup: () => {
+        px('#efe0bd', 190, 136, 20, 3); px('#e0cfa5', 191, 139, 18, 2); px('#c2a978', 195, 141, 10, 1); px('#3b6fd4', 190, 137, 20, 1);
+        px('#fff7e0', 189, 134, 22, 2); px('#d9621a', 191, 134, 18, 2); px('#f59e0b', 194, 134, 5, 1);
+        px('#4d7c0f', 200, 134, 2, 1); px('#4d7c0f', 196, 135, 1, 1); steam(194, 130);
+    },
+    toys: () => {
+        const o = 186, d = 199;
+        px('#92400e', o, 134, 9, 4); px('#b45309', o + 1, 134, 7, 1); px('#dc2626', o + 2, 134, 4, 2);
+        px('#92400e', o + 7, 128, 3, 7); px('#92400e', o + 8, 127, 5, 3); px('#451a03', o + 6, 128, 1, 6); px('#451a03', o - 1, 134, 1, 5);
+        px('#78350f', o + 1, 138, 2, 4); px('#78350f', o + 6, 138, 2, 4); px('#1c1917', o + 1, 141, 2, 1); px('#1c1917', o + 6, 141, 2, 1);
+        px('#111', o + 11, 128);
+        px('#9ca3af', d, 135, 8, 4); px('#d1d5db', d + 1, 135, 6, 1); px('#2563eb', d + 2, 135, 4, 2);
+        px('#9ca3af', d + 6, 130, 3, 6); px('#9ca3af', d + 7, 129, 5, 3); px('#6b7280', d + 7, 125, 1, 4); px('#6b7280', d + 9, 125, 1, 4);
+        px('#6b7280', d - 1, 135, 1, 4); px('#6b7280', d + 1, 139, 2, 3); px('#6b7280', d + 5, 139, 2, 3);
+        px('#e5e7eb', d + 11, 131); px('#111', d + 10, 130);
+    },
+    laptop: () => {
+        px('rgba(56,189,248,0.14)', 74, 122, 38, 20);
+        px('#9ca3af', 78, 140, 30, 2); px('#d1d5db', 78, 140, 30, 1); px('#6b7280', 80, 141, 26, 1);
+        px('#1f2937', 82, 126, 22, 14); px('#0ea5e9', 84, 128, 18, 10); px('#38bdf8', 84, 128, 18, 2);
+        px('#e0f2fe', 86, 131, 8, 1); px('#bae6fd', 86, 133, 12, 1); px('#7dd3fc', 86, 135, 6, 1); px('#fff', 98, 129, 3, 1);
+        if (tick % 60 < 30) px('#fff', 99, 135, 1, 2);
+    },
+    mushroom: () => {
+        [8, 12, 14, 16, 16, 14].forEach((w, j) => px(j < 2 ? '#c98a46' : j < 4 ? '#a8672b' : '#7a4a1f', 96 - w / 2, 124 + j, w, 1));
+        px('#7a4a1f', 93, 127, 1, 1); px('#7a4a1f', 98, 126, 1, 1); px('#7a4a1f', 100, 128, 1, 1);
+        px('#e8c99a', 92, 130, 8, 11); px('#c9a06b', 97, 130, 3, 11); px('#b08850', 94, 134, 4, 1); px('#b08850', 94, 138, 4, 1);
+        px('#8b5a2b', 89, 141, 14, 1); px('#6b4420', 89, 142, 14, 0);
+    },
+    // --- OČI ---
+    heartgl: ({ hx, hy }) => {
+        ctx.globalAlpha = 0.8; shape(HEART, '#f472b6', hx - 4, hy + 6); shape(HEART, '#f472b6', hx + 7, hy + 6); ctx.globalAlpha = 1;
+        px('#be185d', hx + 3, hy + 8, 4, 1); px('#fff', hx - 3, hy + 7); px('#fff', hx + 8, hy + 7);
+    },
+    strawgl: ({ hx, hy }) => {
+        [hx - 4, hx + 7].forEach(x => {
+            ctx.globalAlpha = 0.9; shape(BERRY, '#ef4444', x, hy + 6); ctx.globalAlpha = 1;
+            px('#22c55e', x + 2, hy + 5, 3, 1); px('#16a34a', x + 3, hy + 4); px('#fde047', x + 1, hy + 8); px('#fde047', x + 5, hy + 9);
+        });
+        px('#16a34a', hx + 3, hy + 7, 4, 1);
+    },
+    glasses3d: ({ hx, hy }) => {
+        px('#111', hx - 5, hy + 6, 10, 8); px('#111', hx + 6, hy + 6, 10, 8); px('#111', hx + 4, hy + 8, 2, 2);
+        ctx.globalAlpha = 0.8; px('#ef4444', hx - 4, hy + 7, 8, 6); px('#22d3ee', hx + 7, hy + 7, 8, 6); ctx.globalAlpha = 1;
+    },
+    monocle: ({ hx, hy }) => {
+        px('#facc15', hx + 7, hy + 6, 7, 1); px('#facc15', hx + 7, hy + 12, 7, 1); px('#facc15', hx + 7, hy + 7, 1, 5); px('#facc15', hx + 13, hy + 7, 1, 5);
+        px('rgba(186,230,253,0.25)', hx + 8, hy + 7, 5, 5); px('#facc15', hx + 14, hy + 12, 1, 12);
+    },
+    // --- HLAVA ---
+    cap: ({ hx, hy }) => {
+        px('#f8fafc', hx - 12, hy - 6, 26, 9); px('#f8fafc', hx - 9, hy - 9, 20, 4); px('#cbd5e1', hx - 12, hy + 1, 26, 2);
+        px('#e2e8f0', hx + 14, hy, 12, 3); px('#cbd5e1', hx + 14, hy + 2, 12, 1); px('#94a3b8', hx + 1, hy - 10, 3, 2);
+    },
+    bunny: ({ hx, hy }) => {
+        px('#f472b6', hx - 12, hy - 1, 26, 2);
+        [-9, 3].forEach(dx => { px('#f8fafc', hx + dx, hy - 24, 6, 24); px('#fbcfe8', hx + dx + 2, hy - 21, 2, 17); });
+    },
+    nightcap: ({ hx, hy }) => {
+        px('#1e3a8a', hx - 12, hy - 6, 26, 8); px('#1e3a8a', hx - 8, hy - 11, 16, 6); px('#1e3a8a', hx - 4, hy - 16, 10, 5);
+        px('#1e3a8a', hx + 5, hy - 14, 8, 4); px('#1e3a8a', hx + 11, hy - 10, 6, 5); px('#f8fafc', hx - 12, hy - 1, 26, 3);
+        px('#f472b6', hx + 14, hy - 7, 6, 6); px('#fff', hx - 5, hy - 8, 2, 2); px('#fff', hx + 3, hy - 6, 2, 2);
+    }
+};
+
+function drawItem(slot) {
+    const it = ITEMS.find(x => x.id === state.equipped[slot]);
+    if (!it) return;
+    if (!it.img) { if (DRAW[it.id]) DRAW[it.id](G); return; }
+    const im = getImg(it);
+    if (!im.naturalWidth) return;
+    const w = it.w || 30, h = w * im.naturalHeight / im.naturalWidth, onHead = slot === 'head' || slot === 'eyes';
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(im, Math.round((onHead ? G.hx : G.cx) + (it.x || 0)), Math.round((onHead ? G.hy : G.cy + (slot === 'desk' ? 0 : G.b)) + (it.y || 0)), Math.round(w), Math.round(h));
+}
+
+function drawScene() {
+    tick++;
+    const W = cv.width, H = cv.height;
+    const flick = Math.sin(tick / 6) * 0.04 + Math.sin(tick / 23) * 0.03;
+    look.x += (lookTo.x - look.x) * 0.18;
+    look.y += (lookTo.y - look.y) * 0.18;
+
+    // 1. Olivová stěna s jemným světlem od lampy
+    px('#657842', 0, 0, W, H);
+    px('#576838', 0, 0, W, 38);
+    // Teplá záře od petrolejky vpravo
+    const grad = ctx.createRadialGradient(272, 108, 6, 272, 108, 120);
+    grad.addColorStop(0, `rgba(255, 224, 130, ${0.45 + flick})`);
+    grad.addColorStop(1, 'rgba(255, 224, 130, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Malé prachové/světelné částečky ve vzduchu
+    for (let i = 0; i < 12; i++) {
+        const sx = (i * 29 + Math.sin(tick/40 + i) * 6) % W;
+        const sy = (i * 19 + Math.cos(tick/50 + i) * 4) % 120;
+        px('rgba(255,245,180,0.45)', sx, sy, 2, 2);
+    }
+
+    // 2. Dřevěný stůl dole
+    px('#3a2010', 0, 140, W, 40);
+    px('#8c532b', 0, 142, W, 10);
+    px('#a96939', 0, 142, W, 3);
+    px('#6e3f1f', 0, 152, W, 28);
+    // Šuplík uprostřed
+    px('#4e2b14', 120, 156, 80, 16);
+    px('#7c4724', 123, 158, 74, 12);
+    px('#3a2010', 152, 163, 16, 3);
+
+    // 3. Rekvizity na stole (sladěné s hlavním menu)
+    // Květináč vlevo
+    px('#b4532a', 52, 124, 22, 18);
+    px('#d97043', 50, 121, 26, 4);
+    px('#2d6a2e', 56, 107, 14, 14);
+    px('#439140', 59, 103, 8, 10);
+
+    // Hromádka knížek vpravo od kočky
+    px('#e8d8b5', 214, 134, 24, 8);
+    px('#c2a978', 214, 137, 24, 1);
+    px('#e8d8b5', 216, 127, 20, 7);
+    px('#c2a978', 216, 130, 20, 1);
+
+    // Petrolejová lampa úplně vpravo
+    px('#78350f', 260, 132, 24, 10);
+    px('#b45309', 263, 125, 18, 8);
+    px('rgba(255,255,255,0.25)', 264, 92, 16, 33);
+    px('#fef08a', 270, 108 + Math.sin(tick/6), 4, 9);
+    px('#ffffff', 271, 111, 2, 5);
+
+    drawItem('desk');   // doplněk na stůl
+
+    // 4. ČERNÁ KOČKA
+    const happy = happyTimer > 0;
+    const cx = 148, cy = 142;
+    const breath = Math.sin(tick / (happy ? 9 : 22)) > 0.3 ? 1 : 0;
+    const tailWag = Math.round(Math.sin(tick / 18) * 3);
+    const RIM = '#7a5a40';   // teplý okraj od lampy
+
+    px('rgba(0,0,0,0.35)', cx - 34, cy - 2, 68, 4);
+
+    // Ocas
+    px('#12131f', cx - 38, cy - 10, 10, 6);
+    px('#12131f', cx - 44 + tailWag, cy - 18, 7, 10);
+    px('#12131f', cx - 46 + tailWag * 2, cy - 24, 6, 7);
+    px('#25283d', cx - 42 + tailWag, cy - 17, 3, 6);
+
+    // Tělo
+    px('#12131f', cx - 30, cy - 30 + breath, 50, 30 - breath);
+    px('#12131f', cx - 24, cy - 34 + breath, 38, 6);
+    px('#23263a', cx - 22, cy - 28 + breath, 22, 12);
+    px('#1a1d2e', cx - 18, cy - 32 + breath, 16, 5);
+    px('#2f334d', cx - 20, cy - 29 + breath, 10, 3);
+    px('#0a0b12', cx - 30, cy - 5, 40, 5);
+    px(RIM, cx + 19, cy - 28 + breath, 1, 16);
+
+    // Přední tlapky
+    px('#12131f', cx + 10, cy - 12, 12, 12);
+    px('#23263a', cx + 13, cy - 6, 6, 4);
+    px('#0a0b12', cx + 14, cy - 3, 1, 3); px('#0a0b12', cx + 17, cy - 3, 1, 3);
+    px(RIM, cx + 22, cy - 10, 1, 9);
+
+    // Hlava (jemně se otáčí za kurzorem)
+    const hx = cx + 18 + Math.round(look.x), hy = cy - 46 + breath + Math.round(look.y * 0.5);
+    G = { cx, cy, hx, hy, b: breath };
+    drawItem('body');
+    eyeC = { x: hx + 5, y: hy + 10 };
+    px('#12131f', hx - 12, hy, 26, 22);
+    px('#12131f', hx - 14, hy + 13, 2, 6); px('#12131f', hx + 14, hy + 13, 2, 6);
+    px('#1b1e30', hx - 8, hy + 2, 16, 6);
+    px(RIM, hx + 14, hy + 2, 1, 11);
+
+    // Uši (pravé občas cukne)
+    const tw = (tick % 300) > 290 ? 1 : 0;
+    px('#12131f', hx - 10, hy - 10, 7, 11); px('#12131f', hx - 8, hy - 12, 3, 2);
+    px('#7a3552', hx - 8, hy - 7, 3, 6);
+    px('#12131f', hx + 5, hy - 11 - tw, 7, 12 + tw); px('#12131f', hx + 7, hy - 13 - tw, 3, 2);
+    px('#7a3552', hx + 7, hy - 8 - tw, 3, 7);
+
+    // Oči: mrkání, spokojené obloučky, nebo pohled za kurzorem
+    const isBlinking = (tick % 170) > 163;
+    const ox = Math.max(-1, Math.min(1, Math.round(look.x * 1.5)));
+    const oy = Math.max(-1, Math.min(1, Math.round(look.y * 1.5)));
+    [hx - 2, hx + 8].forEach(ex => {
+        if (happy) {
+            px('#f59e0b', ex, hy + 10, 1, 2); px('#f59e0b', ex + 1, hy + 9, 3, 1); px('#f59e0b', ex + 4, hy + 10, 1, 2);
+        } else if (isBlinking) {
+            px('#090a10', ex, hy + 10, 5, 2);
+        } else {
+            px('#d97706', ex, hy + 8, 5, 5);
+            px('#fbbf24', ex + 1, hy + 9, 3, 3);
+            px('#111', ex + 2 + ox - 1, hy + 9 + oy, 2, 3);
+            px('#fffbe6', ex + 1, hy + 9, 1, 1);
+        }
+    });
+
+    // Čumáček, pusinka, tvářičky a fousky
+    px('#f472b6', hx + 6, hy + 14, 3, 2);
+    px('#3a3d58', hx + 5, hy + 16, 1, 1); px('#3a3d58', hx + 9, hy + 16, 1, 1); px('#3a3d58', hx + 6, hy + 17, 3, 1);
+    if (happy) { px('rgba(244,114,182,0.55)', hx - 4, hy + 14, 3, 2); px('rgba(244,114,182,0.55)', hx + 12, hy + 14, 3, 2); }
+    px('#e2e8f0', hx + 14, hy + 13, 7, 1);
+    px('#e2e8f0', hx + 14, hy + 16, 6, 1);
+    px('#e2e8f0', hx - 8, hy + 14, 6, 1);
+    px('#e2e8f0', hx - 8, hy + 17, 5, 1);
+
+    // 5. Doplňky na kočce
+    drawItem('eyes'); drawItem('head');
+
+    // 6. Srdíčka po pohlazení
+    if (happyTimer > 0) happyTimer--;
+    hearts.forEach(h => {
+        h.y -= 0.6; h.x += Math.sin(h.life / 5) * 0.25; h.life--;
+        ctx.globalAlpha = Math.max(0, h.life / 40);
+        px('#ef4444', h.x - 2, h.y, 2, 2); px('#ef4444', h.x + 1, h.y, 2, 2);
+        px('#ef4444', h.x - 2, h.y + 2, 5, 2); px('#ef4444', h.x - 1, h.y + 4, 3, 2);
+        ctx.globalAlpha = 1;
+    });
+    hearts = hearts.filter(h => h.life > 0);
+
+    requestAnimationFrame(drawScene);
+}
+
+// Kurzor → souřadnice scény (počítá s object-fit: cover)
+function toScene(e) {
+    const r = cv.getBoundingClientRect();
+    const k = Math.max(r.width / cv.width, r.height / cv.height);
+    return { x: (e.clientX - r.left - (r.width - cv.width * k) / 2) / k,
+             y: (e.clientY - r.top - (r.height - cv.height * k) / 2) / k };
+}
+
+// Oči sledují kurzor kdekoli na stránce
+window.addEventListener('pointermove', e => {
+    const p = toScene(e);
+    const dx = p.x - eyeC.x, dy = p.y - eyeC.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 40);
+    lookTo = { x: dx / d * k, y: dy / d * k };
+});
+
+// Kliknutí na kočku (pohlazení + denní ticket + pojmenování)
+cv.addEventListener('click', (e) => {
+    const { x: mx, y: my } = toScene(e);
+    if (mx > 100 && mx < 210 && my > 75 && my < 150) petCat();
+});
+
+function petCat() {
+    happyTimer = 70;
+    for (let i = 0; i < 4; i++) {
+        hearts.push({ x: 155 + (Math.random()-0.5)*36, y: 92 + (Math.random()-0.5)*14, life: 40 + i*6 });
+    }
+    const today = todayKey();
+    if (state.lastClaim !== today) {
+        state.lastClaim = today;
+        state.tickets += 1;
+        saveState();
+        updateUI();
+        showToast('Dostala jsi dnešní 1 ticket');
+    } else {
+        showToast(`${state.name || 'Kočka'} (Další ticket zase zítra)`);
+    }
+    document.getElementById('hint').classList.add('gone');
+    if (!state.name) setTimeout(openName, 700);   // po prvním pohlazení se zeptá na jméno
+}
+
+// ===== JMÉNO KOČKY =====
+const NAMES = ['Mourek','Micka','Donkey','Kiwi','Horse','Majonéza','Rožumberok','Jahoda','Kometa','Mna','Čobol',
+               'PalecNahoru','Hvězda','Mnam','Trubka','Bum bum','Ananas','Lhopital','Sedmnact','Bobo','Hop hop'];
+const nameInput = document.getElementById('name-input');
+function openName() {
+    document.getElementById('name-modal').style.display = 'flex';
+    nameInput.value = state.name || '';
+    setTimeout(() => nameInput.focus(), 60);
+}
+function closeName() { document.getElementById('name-modal').style.display = 'none'; }
+function rollName() {
+    const d = document.getElementById('dice');
+    d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll');
+    let n = 0;
+    clearInterval(rollName.t);
+    rollName.t = setInterval(() => {
+        nameInput.value = NAMES[Math.floor(Math.random() * NAMES.length)];
+        if (++n > 7) clearInterval(rollName.t);
+    }, 70);
+}
+function saveName() {
+    const v = nameInput.value.trim().slice(0, 12);
+    if (!v) { showToast('Napiš jméno, nebo hoď kostkou 🎲'); return; }
+    state.name = v; saveState(); updateUI(); closeName();
+    happyTimer = 70;
+    showToast(`${v} Pohlídej mi ho/jí <3`);
+}
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveName(); if (e.key === 'Escape') closeName(); });
+document.getElementById('name-pill').addEventListener('keydown', e => { if (e.key === 'Enter') openName(); });
+
+// ===== KOLO ŠTĚSTÍ =====
+const wCv = document.getElementById('wheelCanvas');
+const wCtx = wCv.getContext('2d');
+let wheelAngle = 0, spinning = false;
+
+function drawWheel() {
+    const r = 140, n = ITEMS.length, arc = (Math.PI * 2) / n;
+    wCtx.clearRect(0, 0, 280, 280);
+    ITEMS.forEach((it, i) => {
+        const a0 = wheelAngle + i * arc, a1 = a0 + arc;
+        wCtx.beginPath(); wCtx.moveTo(r, r); wCtx.arc(r, r, r, a0, a1); wCtx.closePath();
+        wCtx.fillStyle = state.unlocked.includes(it.id) ? '#94a3b8' : RARITY[it.rar].col;
+        wCtx.fill();
+        wCtx.strokeStyle = '#3b2310'; wCtx.lineWidth = 2; wCtx.stroke();
+
+        wCtx.save();
+        wCtx.translate(r, r);
+        wCtx.rotate(a0 + arc / 2);
+        wCtx.font = '22px Arial';
+        wCtx.textAlign = 'right';
+        wCtx.textBaseline = 'middle';
+        const im = getImg(it);
+        if (im && im.naturalWidth) wCtx.drawImage(im, r - 44, -13, 26, 26);
+        else wCtx.fillText(it.icon || '🎁', r - 18, 0);
+        wCtx.restore();
+    });
+    for (let i = 0; i < 20; i++) {   // žárovičky na okraji
+        const a = i / 20 * Math.PI * 2;
+        wCtx.fillStyle = i % 2 ? '#fde047' : '#fff7c2';
+        wCtx.fillRect(r + Math.cos(a) * (r - 6) - 2, r + Math.sin(a) * (r - 6) - 2, 4, 4);
+    }
+    wCtx.beginPath(); wCtx.arc(r, r, 18, 0, Math.PI * 2);
+    wCtx.fillStyle = '#f4dca2'; wCtx.fill();
+    wCtx.strokeStyle = '#3b2310'; wCtx.lineWidth = 4; wCtx.stroke();
+}
+
+function openWheel() {
+    document.getElementById('wheel-modal').style.display = 'flex';
+    const locked = ITEMS.filter(it => !state.unlocked.includes(it.id));
+    const btn = document.getElementById('spin-btn');
+    if (locked.length === 0) {
+        document.getElementById('wheel-result').textContent = 'Máš už úplně všechny doplňky! 🏆';
+        btn.disabled = true;
+    } else {
+        document.getElementById('wheel-result').textContent = state.tickets > 0 ? 'Roztoč kolo za 1 ticket!' : 'Nemáš žádný ticket. Pohlaď kočku!';
+        btn.disabled = state.tickets <= 0;
+    }
+    drawWheel();
+}
+
+function closeWheel() {
+    if (spinning) return;
+    document.getElementById('wheel-modal').style.display = 'none';
+}
+
+function spinWheel() {
+    if (spinning || state.tickets <= 0) return;
+    const locked = ITEMS.filter(it => !state.unlocked.includes(it.id));
+    if (locked.length === 0) return;
+
+    state.tickets--;
+    saveState();
+    updateUI();
+
+    spinning = true;
+    document.getElementById('spin-btn').disabled = true;
+    document.getElementById('wheel-result').textContent = 'Točíme…';
+
+    // Vybereme výhru z dosud neodemčených
+    const winItem = locked[Math.floor(Math.random() * locked.length)];
+    const winIdx = ITEMS.indexOf(winItem);
+    const arc = (Math.PI * 2) / ITEMS.length;
+
+    // Šipka je nahoře (-Math.PI / 2)
+    const targetMod = (-Math.PI / 2) - (winIdx * arc + arc / 2);
+    const startAngle = wheelAngle;
+    const extraSpins = Math.PI * 2 * 5;
+    let delta = (targetMod - startAngle) % (Math.PI * 2);
+    if (delta < 0) delta += Math.PI * 2;
+    const finalAngle = startAngle + extraSpins + delta;
+
+    const startTime = performance.now(), dur = 3600;
+    function anim(now) {
+        const p = Math.min(1, (now - startTime) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        wheelAngle = startAngle + (finalAngle - startAngle) * ease;
+        drawWheel();
+        if (p < 1) {
+            requestAnimationFrame(anim);
+        } else {
+            spinning = false;
+            state.unlocked.push(winItem.id);
+            state.equipped[winItem.slot] = winItem.id; // Rovnou nasadí
+            saveState();
+            updateUI();
+            drawWheel();
+            document.getElementById('wheel-result').textContent = `Vyhrála jsi: ${winItem.icon || '🎁'} ${winItem.name} (${RARITY[winItem.rar].name})!`;
+            const stillLocked = ITEMS.filter(it => !state.unlocked.includes(it.id));
+            document.getElementById('spin-btn').disabled = (state.tickets <= 0 || stillLocked.length === 0);
+        }
+    }
+    requestAnimationFrame(anim);
+}
+
+function goBack() {
+    try { window.parent.postMessage({ type: 'cat_close' }, '*'); } catch(e) {}
+}
+
+updateUI();
+drawScene();
+</script>
+</body>
+</html>

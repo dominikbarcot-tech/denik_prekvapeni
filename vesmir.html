@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Vesmírná obloha</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #010208; font-family: 'Pixelify Sans', sans-serif; color: white; user-select: none; }
+    canvas { display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    
+    #diary-ui { position: absolute; bottom: 20px; left: 20px; display: flex; gap: 0; pointer-events: none; filter: drop-shadow(10px 10px 20px rgba(0,0,0,0.8)); z-index: 50; }
+    .diary-page { width: 340px; height: 460px; background-color: #f4dca2; border: 4px solid #4a3018; box-sizing: border-box; padding: 20px; color: #3e2723; pointer-events: auto; overflow-y: auto; transition: all 0.3s ease; }
+    .diary-left { border-radius: 10px 0 0 10px; border-right: 2px dashed #a87b4b; }
+    .diary-right { border-radius: 0 10px 10px 0; border-left: 2px dashed #a87b4b; display: flex; flex-direction: column; }
+    .diary-page::-webkit-scrollbar { width: 8px; }
+    .diary-page::-webkit-scrollbar-thumb { background-color: #a87b4b; border-radius: 4px; }
+    
+    .diary-title { font-family: 'Georgia', serif; font-size: 22px; font-weight: bold; text-align: center; border-bottom: 2px solid #8c6239; padding-bottom: 10px; margin-top: 0; }
+    .const-item { padding: 10px; margin-bottom: 8px; background: rgba(0,0,0,0.05); border: 2px solid transparent; cursor: pointer; transition: 0.2s; }
+    .const-item:hover { border-color: #8c6239; background: rgba(0,0,0,0.1); }
+    .const-item.active { border-color: #4a3018; background: #e6c885; font-weight: bold; }
+    .const-item.secret-item { border-style: dashed; border-color: #8c6239; background: rgba(140, 98, 57, 0.1); }
+    .const-item.secret-item:hover { background: rgba(140, 98, 57, 0.2); }
+    .const-item.secret-item.active { background: #dcb37b; border-style: solid; border-color: #4a3018; }
+    .const-status { float: right; color: #b91c1c; font-size: 14px; margin-top: 2px; }
+    .const-status.done { color: #15803d; }
+    
+    .placeholder-img { width: 100%; height: 160px; background: rgba(255,255,255,0.4); border: 3px dashed #8c6239; display: flex; justify-content: center; align-items: center; color: #8c6239; font-size: 14px; text-align: center; margin-bottom: 15px; box-sizing: border-box; object-fit: contain; transition: 0.3s; }
+    .placeholder-text { font-size: 15px; line-height: 1.5; flex-grow: 1; }
+
+    #diary-toggle { position: absolute; bottom: 100%; left: 0; margin-bottom: 8px; background: #dcb37b; color: #4a3018; border: 3px solid #4a3018; border-radius: 6px; padding: 6px 12px; font-family: 'Pixelify Sans', sans-serif; font-size: 14px; font-weight: bold; cursor: pointer; pointer-events: auto; transition: 0.2s; }
+    #diary-toggle:hover { background: #e6c885; }
+
+    #diary-ui.state-1 .diary-left { display: none; }
+    #diary-ui.state-1 .diary-right { width: 240px; height: 240px; border-radius: 10px; border-left: 4px solid #4a3018; padding: 10px; }
+    #diary-ui.state-1 .diary-title, #diary-ui.state-1 .placeholder-text { display: none; }
+    #diary-ui.state-1 .placeholder-img { height: 100%; margin: 0; border: none; background: transparent; }
+
+    #diary-ui.state-2 .diary-page { display: none; }
+    #diary-ui.state-2 #diary-toggle { bottom: 0; margin-bottom: 0; background: #4a3018; color: #f4dca2; border-color: #a87b4b; }
+    #diary-ui.state-2 #diary-toggle:hover { background: #5c3c24; }
+
+    #center-btn { position: absolute; bottom: 20px; right: 20px; background: rgba(10, 15, 30, 0.85); color: #93c5fd; border: 2px solid #3b82f6; padding: 12px 20px; font-family: 'Pixelify Sans', sans-serif; font-size: 16px; border-radius: 8px; cursor: pointer; transition: 0.2s; box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); z-index: 50; }
+    #center-btn:hover { background: #1e3a8a; color: white; }
+
+    .game-modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(10, 15, 30, 0.95); border: 4px solid #3b82f6; border-radius: 10px; padding: 30px; text-align: center; display: none; z-index: 100; box-shadow: 0 0 40px rgba(59, 130, 246, 0.4); width: 450px; }
+    .game-modal.gold-modal { border-color: #fbbf24; box-shadow: 0 0 50px rgba(251, 191, 36, 0.4); }
+    .game-modal h2 { margin: 0 0 15px 0; color: #93c5fd; font-size: 26px; }
+    .game-modal.gold-modal h2 { color: #fbbf24; }
+    .game-modal p { font-size: 18px; color: #cbd5e1; line-height: 1.5; margin-bottom: 25px;}
+    .modal-btn-group { display: flex; justify-content: center; gap: 15px; }
+    .modal-btn { background: #3b82f6; color: white; border: none; padding: 10px 20px; font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 6px; transition: 0.1s; }
+    .modal-btn:hover { transform: scale(1.05); }
+    .modal-btn.gold-btn { background: #fbbf24; color: #000; }
+    
+    #hint { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); padding: 10px 20px; border-radius: 20px; font-size: 14px; color: #94a3b8; pointer-events: none; z-index: 50; }
+</style>
+</head>
+<body>
+
+<canvas id="spaceCanvas"></canvas>
+<button id="center-btn" onclick="centerCamera()">📍 Vycentrovat pohled</button>
+
+<div id="diary-ui" class="state-0">
+    <button id="diary-toggle" onclick="cycleDiary()">🔽 Zmenšit na náčrtek</button>
+    <div class="diary-page diary-left">
+        <h2 class="diary-title">Hvězdářský deník</h2>
+        <div id="targets-list"></div>
+    </div>
+    <div class="diary-page diary-right">
+        <h2 class="diary-title" id="detail-title">Vyber souhvězdí</h2>
+        <img id="detail-img" class="placeholder-img" src="" style="display: none;">
+        <div id="detail-img-placeholder" class="placeholder-img">Tady pak doplníš<br>&lt;img src="tvuj_nacrtek.png"&gt;</div>
+        <div id="detail-text" class="placeholder-text">Klikni na souhvězdí vlevo.</div>
+    </div>
+</div>
+
+<div id="hint">Levé tlačítko: Posun obrazovky. Kliknutí na hvězdu a tažení: Spojování souhvězdí.</div>
+
+<div id="planet-modal" class="game-modal">
+    <h2 id="pm-title">Objekt</h2>
+    <p id="pm-desc">Popis</p>
+    <button class="modal-btn" onclick="document.getElementById('planet-modal').style.display='none'">Zavřít</button>
+</div>
+
+<div id="win-modal" class="game-modal">
+    <h2>Dokončeno</h2>
+    <p>Našla jsi všech 15 základních souhvězdii, můžeš pokračovat a najít tři skryté pro odemčení achievementu nebo se vrátit zpět</p>
+    <div class="modal-btn-group">
+        <button class="modal-btn" onclick="document.getElementById('win-modal').style.display='none'">Pokračovat v hledání</button>
+        <button class="modal-btn gold-btn" onclick="exitToDiary()">Zpět do deníku</button>
+    </div>
+</div>
+
+<div id="secret-modal" class="game-modal gold-modal">
+    <h2>ACHIEVEMENT ODEMČEN</h2>
+    <p>Tak pro dnešek už máš zase hotovooo, další hra až zase zítra 🙂‍↕️</p>
+    <div class="modal-btn-group">
+        <button class="modal-btn" onclick="document.getElementById('secret-modal').style.display='none'">Zůstat ve vesmíru</button>
+        <button class="modal-btn gold-btn" onclick="exitToDiary()">Zpět do deníku</button>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById("spaceCanvas");
+const ctx = canvas.getContext("2d");
+
+// --- 1. DATABÁZE VESMÍRU ---
+const stars = {
+    'um1': { x: -600, y: -400, r: 6, name: "Dubhe", color: "#fbbf24" }, 'um2': { x: -620, y: -310, r: 5, name: "Merak", color: "#e2e8f0" }, 'um3': { x: -520, y: -270, r: 5, name: "Phecda", color: "#e2e8f0" }, 'um4': { x: -480, y: -350, r: 4, name: "Megrez", color: "#e2e8f0" }, 'um5': { x: -380, y: -340, r: 5, name: "Alioth", color: "#e2e8f0" }, 'um6': { x: -300, y: -310, r: 6, name: "Mizar", color: "#e2e8f0" }, 'um7': { x: -220, y: -260, r: 5, name: "Alkaid", color: "#93c5fd" },
+    'umi1': { x: -550, y: -800, r: 7, name: "Polárka", color: "#fbbf24" }, 'umi2': { x: -530, y: -720, r: 4, name: "Yildun", color: "#e2e8f0" }, 'umi3': { x: -500, y: -660, r: 4, name: "Epsilon UMi", color: "#e2e8f0" }, 'umi4': { x: -450, y: -610, r: 5, name: "Zeta UMi", color: "#e2e8f0" }, 'umi5': { x: -350, y: -620, r: 6, name: "Kochab", color: "#fbbf24" }, 'umi6': { x: -330, y: -560, r: 5, name: "Pherkad", color: "#e2e8f0" }, 'umi7': { x: -420, y: -560, r: 4, name: "Eta UMi", color: "#e2e8f0" },
+    'dr1': { x: -200, y: -500, r: 5, name: "Thuban", color: "#fbbf24" }, 'dr2': { x: -100, y: -450, r: 4, name: "Edasich", color: "#e2e8f0" }, 'dr3': { x: 0, y: -700, r: 4, name: "Aldhibah", color: "#e2e8f0" }, 'dr4': { x: 50, y: -950, r: 5, name: "Eltanin", color: "#ef4444" }, 'dr5': { x: -50, y: -1000, r: 5, name: "Grumium", color: "#93c5fd" },
+    'cas1': { x: 350, y: -650, r: 5, name: "Caph", color: "#e2e8f0" }, 'cas2': { x: 430, y: -570, r: 6, name: "Schedar", color: "#fbbf24" }, 'cas3': { x: 500, y: -660, r: 5, name: "Gamma Cas", color: "#93c5fd" }, 'cas4': { x: 580, y: -600, r: 4, name: "Ruchbah", color: "#e2e8f0" }, 'cas5': { x: 670, y: -680, r: 4, name: "Segin", color: "#e2e8f0" },
+    'her1': { x: 100, y: -1200, r: 5, name: "Kornephoros", color: "#fbbf24" }, 'her2': { x: 180, y: -1300, r: 4, name: "Zeta Her", color: "#e2e8f0" }, 'her3': { x: 300, y: -1250, r: 4, name: "Pi Her", color: "#e2e8f0" }, 'her4': { x: 250, y: -1100, r: 4, name: "Epsilon Her", color: "#e2e8f0" }, 'her5': { x: 20, y: -1050, r: 5, name: "Rastaban", color: "#e2e8f0" }, 'her6': { x: 380, y: -1400, r: 4, name: "Tau Her", color: "#93c5fd" },
+    'del1': { x: 1400, y: 100, r: 4, name: "Sualocin", color: "#93c5fd" }, 'del2': { x: 1430, y: 140, r: 4, name: "Rotanev", color: "#e2e8f0" }, 'del3': { x: 1480, y: 120, r: 4, name: "Gamma Del", color: "#fbbf24" }, 'del4': { x: 1450, y: 80, r: 4, name: "Delta Del", color: "#e2e8f0" }, 'del5': { x: 1380, y: 190, r: 4, name: "Epsilon Del", color: "#e2e8f0" },
+    'peg1': { x: 1600, y: -600, r: 6, name: "Alpheratz", color: "#93c5fd" }, 'peg2': { x: 1400, y: -650, r: 5, name: "Scheat", color: "#fbbf24" }, 'peg3': { x: 1380, y: -500, r: 5, name: "Markab", color: "#e2e8f0" }, 'peg4': { x: 1580, y: -450, r: 5, name: "Algenib", color: "#93c5fd" }, 'peg5': { x: 1100, y: -550, r: 5, name: "Enif", color: "#fbbf24" }, 'peg6': { x: 1300, y: -750, r: 4, name: "Matar", color: "#e2e8f0" },
+    'or1': { x: -900, y: 600, r: 7, name: "Betelgeuse", color: "#ef4444" }, 'or2': { x: -600, y: 950, r: 7, name: "Rigel", color: "#93c5fd" }, 'or3': { x: -650, y: 550, r: 5, name: "Bellatrix", color: "#e2e8f0" }, 'or4': { x: -850, y: 900, r: 5, name: "Saiph", color: "#e2e8f0" }, 'orb1': { x: -780, y: 730, r: 5, name: "Alnitak", color: "#e2e8f0" }, 'orb2': { x: -740, y: 740, r: 5, name: "Alnilam", color: "#e2e8f0" }, 'orb3': { x: -700, y: 750, r: 5, name: "Mintaka", color: "#e2e8f0" },
+    'lep1': { x: -700, y: 1050, r: 5, name: "Arneb", color: "#fbbf24" }, 'lep2': { x: -750, y: 1120, r: 5, name: "Nihal", color: "#93c5fd" }, 'lep3': { x: -650, y: 1150, r: 4, name: "Gamma Lep", color: "#e2e8f0" }, 'lep4': { x: -600, y: 1080, r: 4, name: "Delta Lep", color: "#e2e8f0" },
+    'er1': { x: -300, y: 1000, r: 5, name: "Cursa", color: "#e2e8f0" }, 'er2': { x: -100, y: 1200, r: 4, name: "Zaurak", color: "#e2e8f0" }, 'er3': { x: -250, y: 1400, r: 4, name: "Rana", color: "#fbbf24" }, 'er4': { x: -50, y: 1600, r: 4, name: "Azha", color: "#e2e8f0" }, 'er5': { x: -150, y: 1800, r: 4, name: "Acamar", color: "#93c5fd" }, 'er6': { x: 50, y: 2000, r: 6, name: "Achernar", color: "#93c5fd" },
+    'hy1': { x: -1600, y: 700, r: 4, name: "Hlava Hydry", color: "#e2e8f0" }, 'hy2': { x: -1400, y: 900, r: 6, name: "Alphard", color: "#ef4444" }, 'hy3': { x: -1200, y: 1050, r: 4, name: "Alkes", color: "#e2e8f0" }, 'hy4': { x: -900, y: 1150, r: 4, name: "Crater", color: "#e2e8f0" }, 'hy5': { x: -600, y: 1200, r: 4, name: "Corvus", color: "#fbbf24" }, 'hy6': { x: -300, y: 1300, r: 4, name: "Ocas Hydry", color: "#93c5fd" },
+    'cr1': { x: 1200, y: 1600, r: 6, name: "Acrux", color: "#93c5fd" }, 'cr2': { x: 1120, y: 1520, r: 5, name: "Mimosa", color: "#93c5fd" }, 'cr3': { x: 1240, y: 1450, r: 5, name: "Gacrux", color: "#ef4444" }, 'cr4': { x: 1320, y: 1550, r: 4, name: "Imai", color: "#e2e8f0" },
+    'mu1': { x: 1150, y: 1750, r: 4, name: "Alfa Mus", color: "#93c5fd" }, 'mu2': { x: 1250, y: 1720, r: 4, name: "Beta Mus", color: "#e2e8f0" }, 'mu3': { x: 1300, y: 1800, r: 4, name: "Gamma Mus", color: "#e2e8f0" }, 'mu4': { x: 1200, y: 1850, r: 4, name: "Delta Mus", color: "#fbbf24" }, 'mu5': { x: 1100, y: 1800, r: 4, name: "Epsilon Mus", color: "#e2e8f0" },
+    'cha1': { x: 700, y: 2000, r: 4, name: "Alfa Cha", color: "#e2e8f0" }, 'cha2': { x: 800, y: 1950, r: 4, name: "Beta Cha", color: "#93c5fd" }, 'cha3': { x: 850, y: 2050, r: 4, name: "Gamma Cha", color: "#ef4444" }, 'cha4': { x: 750, y: 2100, r: 4, name: "Delta Cha", color: "#e2e8f0" },
+    'ph1': { x: -800, y: 2200, r: 5, name: "Ankaa", color: "#fbbf24" }, 'ph2': { x: -950, y: 2150, r: 4, name: "Beta Phe", color: "#e2e8f0" }, 'ph3': { x: -1050, y: 2300, r: 4, name: "Gamma Phe", color: "#ef4444" }, 'ph4': { x: -900, y: 2400, r: 4, name: "Delta Phe", color: "#e2e8f0" }, 'ph5': { x: -700, y: 2350, r: 4, name: "Epsilon Phe", color: "#93c5fd" },
+
+    'cy1': { x: 800, y: -200, r: 6, name: "Záhada", trueName: "Deneb", color: "#e2e8f0" }, 'cy2': { x: 880, y: -130, r: 5, name: "Záhada", trueName: "Sadr", color: "#e2e8f0" }, 'cy3': { x: 1040, y: 10, r: 5, name: "Záhada", trueName: "Albireo", color: "#fbbf24" }, 'cy4': { x: 750, y: -80, r: 4, name: "Záhada", trueName: "Fawaris", color: "#e2e8f0" }, 'cy5': { x: 960, y: -180, r: 4, name: "Záhada", trueName: "Gienah", color: "#e2e8f0" },
+    'and1': { x: 1800, y: -500, r: 5, name: "Záhada", trueName: "Mirach", color: "#ef4444" }, 'and2': { x: 2000, y: -400, r: 5, name: "Záhada", trueName: "Almach", color: "#fbbf24" }, 'and3': { x: 1780, y: -620, r: 4, name: "Záhada", trueName: "Galaxie", color: "#93c5fd" },
+    'per1': { x: 2150, y: -300, r: 6, name: "Záhada", trueName: "Mirfak", color: "#fbbf24" }, 'per2': { x: 2100, y: -200, r: 5, name: "Záhada", trueName: "Algol", color: "#e2e8f0" }, 'per3': { x: 2300, y: -250, r: 4, name: "Záhada", trueName: "Atik", color: "#93c5fd" }, 'per4': { x: 2200, y: -450, r: 4, name: "Záhada", trueName: "Miram", color: "#e2e8f0" }
+};
+
+const constellations = [
+    { id: "ursa_major", name: "Velká medvědice", secret: false, found: false, img: "velka_medvedice.png", desc: "Viditelný bude jen ocas této Medvědice, světu známý jako Velký vůz. Měl by se nacházet na severní obloze, a jeho nejjasnější hvězdou by měla být hvězda Merak", requiredLinks: [ ["um1", "um2"], ["um2", "um3"], ["um3", "um4"], ["um4", "um1"], ["um4", "um5"], ["um5", "um6"], ["um6", "um7"] ] },
+    { id: "ursa_minor", name: "Malý medvěd", secret: false, found: false, img: "maly_medved.png", desc: "Další severní souhvězdí, známé hlavně pro nejjasnější hvězdu celé oblohy Polárku, která leží téměř na severním nebeském pólu. Podle starých řeckých bájí představuje Arkada, syna nymfy Kallistó přeměněné v medvědici", requiredLinks: [ ["umi1", "umi2"], ["umi2", "umi3"], ["umi3", "umi4"], ["umi4", "umi5"], ["umi5", "umi6"], ["umi6", "umi7"], ["umi7", "umi4"] ] },
+    { id: "cassiopeia", name: "Kasiopeja", secret: false, found: false, img: "kasiopeja.png", desc: "Další výrazné severní souhvězdí, typické svým tvarem připomínající 'W' nebo 'M'. Nachází se na opačné straně od Polárky, a svůj název dostalo po etiopské královně Kasiopeji, kter za trest byla připoutána ke svému trůnu na obloze", requiredLinks: [ ["cas1", "cas2"], ["cas2", "cas3"], ["cas3", "cas4"], ["cas4", "cas5"] ] },
+    { id: "pegasus", name: "Pegas", secret: false, found: false, img: "pegas.png", desc: "Jeho hlavním poznávacím znakem je takzvaný Pegasův čtverec, tvořící tělo celého souhvězdí. Nejjasnější hvězdou je oranžový veleobr Enif, V řecké mytologii je Pegas bájný okřídlený kůň, který vyskočil z těla obludné Medúzy, když jí hrdina Perseus uťal hlavu.", requiredLinks: [ ["peg1", "peg2"], ["peg2", "peg3"], ["peg3", "peg4"], ["peg4", "peg1"], ["peg3", "peg5"], ["peg2", "peg6"] ] },
+    { id: "hercules", name: "Herakles", secret: false, found: false, img: "herakles.png", desc: "Paté největší souhvězdí nacházející se na severní obloze. Souhvězdí představuje největšího hrdinu řeckých bájí, Hérakla, syna boha Dia a smrtelnice Alkmény. Na obloze je zobrazen jak šlape na hlavu sousedního souhvězdí Draka", requiredLinks: [ ["her1", "her2"], ["her2", "her3"], ["her3", "her4"], ["her4", "her1"], ["her1", "her5"], ["her3", "her6"] ] },
+    { id: "orion", name: "Orion", secret: false, found: false, img: "orion.png", desc: "je jedno z nejjasnějších, nejznámějších a nejsnadněji rozpoznatelných souhvězdí na celé obloze. Nejvýraznějším poznávacím znamením jsou tři jasné hvězdy v jedné přímce těsně vedle sebe (=Orionův pás) – Alnitak, Alnilam a Mintaka", requiredLinks: [ ["or1", "or3"], ["or1", "orb1"], ["or3", "orb3"], ["orb1", "orb2"], ["orb2", "orb3"], ["orb1", "or4"], ["orb3", "or2"], ["or4", "or2"] ] },
+    { id: "eridanus", name: "Eridanus", secret: false, found: false, img: "eridanus.png", desc: "Je druhé nejdelší souhvězdí na obloze, připomínající tok řeky pramenící poblíž jasné hvězdy Rigel v souhvězdí Orionu. V řecké mytologii byl Eridanus posvátnou řekou, do které spadl Faethón, syn boha slunce Hélia", requiredLinks: [ ["er1", "er2"], ["er2", "er3"], ["er3", "er4"], ["er4", "er5"], ["er5", "er6"] ] },
+    { id: "hydra", name: "Hydra", secret: false, found: false, img: "hydra.png", desc: "je vůbec největší ze všech 88 souhvězdí na celé obloze a zároveň nejdelší. V řecké mytologii představuje devítihlavého vodního netvora – Lernskou Hydru z bažin u města Lerna, které Héraklés usekl jednu hlavu", requiredLinks: [ ["hy1", "hy2"], ["hy2", "hy3"], ["hy3", "hy4"], ["hy4", "hy5"], ["hy5", "hy6"] ] },
+    { id: "crux", name: "Jižní kříž", secret: false, found: false, img: "jizni_kriz.png", desc: "je nejmenší ze všech 88 souhvězdí na obloze, přesto patří mezi ty nejjasnější. Leží hluboko na jižní nebeské polokouli. Kříž tvoří čtyři jasné hvězdy, nejznámější z nich je hvězda Acrux", requiredLinks: [ ["cr1", "cr3"], ["cr2", "cr4"] ] },
+    { id: "musca", name: "Moucha", secret: false, found: false, img: "moucha.png", desc: "malé souhvězdí jižní oblohy, které leží v pásu Mléčné dráhy přímo pod Jižním křížem. Nejjasnější hvězdou je modrobílá Alfa Muscae", requiredLinks: [ ["mu1", "mu2"], ["mu2", "mu3"], ["mu3", "mu4"], ["mu4", "mu5"], ["mu5", "mu1"] ] },
+    { id: "chamaeleon", name: "Chameleon", secret: false, found: false, img: "chameleon.png", desc: "Na hvězdných mapách je zobrazeno hned vedle sousední Mouchy. Stejně jako sousední Mouchu ho na konci 16. století zavedli nizozemští mořeplavci, jedná se tedy o hisoricky novější souhvězdí", requiredLinks: [ ["cha1", "cha2"], ["cha2", "cha3"], ["cha3", "cha4"], ["cha4", "cha1"] ] },
+    { id: "phoenix", name: "Fénix", secret: false, found: false, img: "fenix.png", desc: "Představuje legendárního ptáka Fénixe, který podle řeckých bájí každých 500 let shoří ve vlastním hnízdě a následně se znovuzrodí ze svého popela jako symbol nesmrtelnosti", requiredLinks: [ ["ph1", "ph2"], ["ph2", "ph3"], ["ph3", "ph4"], ["ph4", "ph1"], ["ph1", "ph5"] ] },
+    { id: "draco", name: "Drak", secret: false, found: false, img: "drak.png", desc: "Souhvězdí nacházející se na severní nebeské polokouli, hlava draka směřuje k souhvězdí Herkula a ocas mu končí mezi malým a velkým vozem. V řecké mytologii představuje draka Ládóna, kterého zabil právě hrdina Héraklés, což se odráží i na obloze", requiredLinks: [ ["dr1", "dr2"], ["dr2", "dr3"], ["dr3", "dr4"], ["dr4", "dr5"] ] },
+    { id: "lepus", name: "Zajíc", secret: false, found: false, img: "zajic.png", desc: "Malé souhvězdí jižní nebeské polokoule, nejjasnější hvězdou je hvězda je Arneb.  V řecké mytologii představuje jednoho ze zajíců, které s oblibou lovil bájný lovec Orion se svými psy, právě proto je souhvězdí nasměřováno hvězdě Rigol souhvězdí Oriona", requiredLinks: [ ["lep1", "lep2"], ["lep2", "lep3"], ["lep3", "lep4"], ["lep4", "lep1"] ] },
+    { id: "delphinus", name: "Delfín", secret: false, found: false, img: "delfin.png", desc: "Podle báje řecké delfín pomohl bohu moří Poseidónovi najít a přesvědčit Amfitríté, aby se stala jeho ženou, za což ho bůh za odměnu umístil na oblohu.", requiredLinks: [ ["del1", "del2"], ["del2", "del3"], ["del3", "del4"], ["del4", "del1"], ["del2", "del5"] ] },
+    
+    // --- TAJNÁ SOUHVĚZDÍ ---
+    { id: "sec_cygnus", name: "Skryté souhvězdí 1", secret: true, trueName: "Labuť (Cygnus)", found: false, img: "zahada.png", desc: "Vidět bude pouze hlavní kříž celého souhvězdí. V řecké mytologii se k Labuti váže několik bájí. Podle nejznámější z nich na sebe podobu krásné labutě vzal sám bůh Zeus, aby svedl spartskou královnu Lédu", requiredLinks: [ ["cy1", "cy2"], ["cy2", "cy3"], ["cy4", "cy2"], ["cy2", "cy5"] ] },
+    { id: "sec_andromeda", name: "Skryté souhvězdí 2", secret: true, trueName: "Andromeda", found: false, img: "zahada.png", desc: "Navazuje přímo na severovýchodní roh Pegasova čtverce a míří směrem k souhvězdí Persea, dohromady pak utváří celé jedno velké souhvězdí. V řecké mytologii byla Andromeda krásnou dcerou etiopského krále Cefea a královny Kasiopeji. Kvůli matčině vychloubačnosti musela být Andromeda přikována ke skále na mořském pobřeží, odkud ji na poslední chvíli zachránil hrdina Perseus. Na obloze jsou všechny tyto postavy umístěny těsně vedle sebe.", requiredLinks: [ ["peg1", "and1"], ["and1", "and2"], ["and1", "and3"] ] },
+    { id: "sec_perseus", name: "Skryté souhvězdí 3", secret: true, trueName: "Perseus", found: false, img: "zahada.png", desc: "V řecké mytologii byl Perseus synem boha Dia a princezny Danaé, Leží přímo v pásu Mléčné dráhy mezi souhvězdími Kasiopeji a Andromedy", requiredLinks: [ ["and2", "per1"], ["per1", "per2"], ["per1", "per3"], ["per1", "per4"] ] }
+];
+
+const planets = [
+    { id: "mars", x: 800, y: 500, r: 15, color: "#ef4444", name: "Mars", 
+        info: `Je čtvrtá planeta sluneční soustavy, druhá nejmenší planeta soustavy po Merkuru, která byla pojmenována po římském bohu války Martovi.
+        <br><br>
+        -> Kolem planety krouží dva malé, nepravidelné měsíce bramborovitého tvaru - Phobos a Deimos, což jsou pravděpodobně zachycené asteroidy.
+        <br>
+        -> Mars má tekuté jádro bohaté na železo, ale na rozdíl od Země v něm nefunguje planetární dynamo. Proto Mars ztratil své globální magnetické pole. Bez tohoto štítu pak sluneční vítr (proud nabitých částic ze Slunce) doslova „odfoukl“ většinu marsovské atmosféry do vesmíru, což z planety udělalo mrazivou poušť.
+        <br>
+        -> Zatímco na Zemi je západ slunce červený, na Marsu je modrý. Způsobuje to Mieův rozptyl světla, kdy jemný prach v marsovské atmosféře rozptyluje červené světlo do stran, ale modré světlo propouští přímo vpřed v okolí slunečního disku.
+` },
+    { id: "saturn", x: -1400, y: 100, r: 25, color: "#fde047", name: "Saturn",
+         info: `je šestá planeta od Slunce a druhá největší planeta ve Sluneční soustavě. je pojmenována po římském bohu Saturnovi, jehož přímým ekvivalentem v řecké mytologii je bůh Kronos
+         <br><br>
+         -> V řecko-římské hierarchii byl Kronos (Saturn) otcem Dia (Jupitera). Kronos vládl světu předtím, než ho jeho syn Jupiter svrhl z trůnu. Proto i ve vesmíru tvoří tyto dvě planety sousedící dvojici. Saturn se na obloze nachází hned za Jupiterem
+         <br>
+         -> V hlubokých vrstvách Saturnovy atmosféry vládne extrémní tlak a teplota. Fyzikální modely ukazují, že blesky zde přeměňují metan na saze (uhlík), ty při pádu dolů vlivem tlaku krystalizují do grafitu a následně do diamantů. V nejnižších vrstvách se pak tyto diamanty kvůli teplotě taví v tekutý uhlíkový déšť.
+         <br>
+         -> Saturn je složená převážně z vodíku a helia. Má tak nízkou hustotu (nižší než hustota vody), že pokud by existoval dostatečně velký oceán a Saturn do něj vhodili, plaval by na hladině.
+         `, ring: true },
+    { id: "jupiter", x: 1800, y: 1000, r: 35, color: "#fdba74", name: "Jupiter", 
+        info: `je největší planeta sluneční soustavy, v pořadí pátá od Slunce. Má hmotnost přibližně jedné tisíciny Slunce, což je přibližně 2,5x více než všechny ostatní planety v soustavě dohromady, proto je sluneční soustava někdy popisována jako dvojsystém Slunce a Jupitera.
+        <br><br>
+        -> Silné magnetické pole Jupiteru zachycuje nabité částice ze slunečního větru a z vulkanického měsíce Io a urychluje je na rychlosti blízké rychlosti světla. Kolem planety tak vznikají zóny s extrémní radiací.
+        <br>
+        -> Díky své obří hmotnosti funguje Jupiter jako gravitační vysavač sluneční soustavy. Svou přitažlivostí buď zachycuje nebezpečné komety a asteroidy, nebo je vymetá ven ze sluneční soustavy. Bez Jupiteru by na Zemi dopadalo mnohem více vesmírných těles a život by zde možná nestihl vzniknout
+        `}
+]; 
+
+const blackholes = [
+    { 
+        id: "bh1", 
+        x: -2200, 
+        y: -600, 
+        r: 35, 
+        name: "Sagittarius A*", 
+        info: `Je supermasivní černá díra v centru naší Galaxie, která váží jako 4 miliony našich Sluncí
+        <br><br>
+        -> Obíhá kolem ní obří hvězda S2 rychlostí až 7 650 km/s. Když se k ní přiblíží nejvíce, její světlo kvůli obří gravitaci ztrácí energii a červená, z čehož vypovídá, že obří gravitace prokazatelně natahuje čas a prostor
+        <br>
+        -> Na to, jak je obrovská, svítí nečekaně málo. Většina hmoty (plynu a prachu), která k ní padá, se sice zahřeje na miliony stupňů, ale je tak řídká, že nestihne svou energii vyzářit jako světlo. Černá díra ji "spolkne" i s jejím teplem dříve, než stihne pořádně zazářit.
+        <br>
+        -> Podle všeho se sama točí kolem své osy. Když rotuje takto masivní těleso, neotáčí se jen ono samo, ale strhává s sebou i samotný okolní tkaný časoprostor. Tomuto jevu se říká strhávání časoprostoru (frame-dragging).`
+    },
+    { 
+        id: "bh2", 
+        x: 2800, 
+        y: 1500, 
+        r: 25, 
+        name: "Cygnus X-1", 
+        info: `Je hvězdná černá díra v souhvězdí Labutě a vůbec první objevená a potvrzená černá díra hvězdné hmotnosti na světě.
+        <br><br>
+        -> Je součástí takzvaného rentgenového binárního systému (dvojhvězdy) s obří, zářivou hvězdou -- modrým veleobrem. Černá díra svou gravitací vysává plyn z této sousední hvězdy a tento kradený materiál, který kolem ní rotuje, tvoří takzvaný akreční disk a padá dovnitř.
+        <br>
+        -> Cygnus X-1 rotuje tak obrovskou rychlostí, že dosahuje více než 95 % teoretického rychlostního limitu stanoveného obecnou teorií relativity. Tím, jak se otáčí, s sebou doslova strhává samotný časoprostor.
+        <br>
+        ->Domnívá se, že tato černá díra nevznikla klasickým výbuchem supernovy. Pokud by totiž hvězda vybuchla, exploze by pravděpodobně odmrštila jejího hvězdného společníka pryč. Místo toho hvězda zažila tzv. přímý kolaps - jednoduše se pod vahou vlastní gravitace zhroutila sama do sebe, aniž by došlo k masivní explozi.
+
+        `
+    }
+];
+
+let activeLinks = new Set(); 
+let activeConstellationId = "ursa_major";
+let secretWinFired = false;
+let normalWinFired = false;
+let diaryState = 0; 
+
+function cycleDiary() {
+    diaryState = (diaryState + 1) % 3;
+    document.getElementById('diary-ui').className = 'state-' + diaryState;
+    let btn = document.getElementById('diary-toggle');
+    if(diaryState === 0) btn.innerHTML = "🔽 Zmenšit na náčrtek";
+    if(diaryState === 1) btn.innerHTML = "❌ Zavřít deník";
+    if(diaryState === 2) btn.innerHTML = "📖 Otevřít deník";
+}
+
+let bgStars = [];
+for(let i=0; i<2500; i++) bgStars.push({ x: (Math.random() - 0.5) * 10000, y: (Math.random() - 0.5) * 10000, r: Math.random() * 1.8, phase: Math.random() * Math.PI * 2, speed: 0.02 + Math.random() * 0.05 });
+let nebulas = [];
+for(let i=0; i<30; i++) nebulas.push({ x: (Math.random() - 0.5) * 8000, y: (Math.random() - 0.5) * 8000, r: 600 + Math.random() * 1000, color: Math.random() > 0.5 ? "rgba(76, 29, 149, 0.04)" : "rgba(30, 58, 138, 0.04)" });
+let meteors = []; 
+
+let camera = { x: 0, y: 0, zoom: 0.5 };
+let isDraggingMap = false, mapDragStart = { x: 0, y: 0 };
+let isDrawingLine = false, startStarId = null;
+let mouseX = 0, mouseY = 0, hoveredStarId = null;
+
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener("resize", resize); resize();
+function centerCamera() { camera.x = 0; camera.y = 0; camera.zoom = 0.5; }
+function getMousePos(e) {
+    const cx = e.clientX - canvas.width/2; const cy = e.clientY - canvas.height/2;
+    return { x: (cx / camera.zoom) + camera.x, y: (cy / camera.zoom) + camera.y };
+}
+
+canvas.addEventListener("mousedown", (e) => {
+    let pos = getMousePos(e);
+    let clickedStar = getStarAt(pos.x, pos.y);
+    let clickedPlanet = planets.find(p => Math.hypot(p.x - pos.x, p.y - pos.y) < p.r + 15);
+    let clickedBH = blackholes.find(b => Math.hypot(b.x - pos.x, b.y - pos.y) < b.r * 2.5);
+
+    if (clickedPlanet || clickedBH) {
+        let target = clickedPlanet || clickedBH;
+        document.getElementById('pm-title').innerText = target.name;
+        document.getElementById('pm-desc').innerHTML = target.info;
+        document.getElementById('planet-modal').style.display = 'block';
+    } else if (clickedStar) {
+        isDrawingLine = true; startStarId = clickedStar;
+    } else {
+        isDraggingMap = true; mapDragStart = { x: e.clientX, y: e.clientY };
+    }
+});
+
+canvas.addEventListener("mousemove", (e) => {
+    let pos = getMousePos(e); mouseX = pos.x; mouseY = pos.y;
+    hoveredStarId = getStarAt(pos.x, pos.y);
+    let isHoveringObj = planets.some(p => Math.hypot(p.x - pos.x, p.y - pos.y) < p.r + 15) || blackholes.some(b => Math.hypot(b.x - pos.x, b.y - pos.y) < b.r * 2.5);
+    
+    if (!hoveredStarId) { canvas.style.cursor = isHoveringObj ? 'pointer' : (isDraggingMap ? 'grabbing' : 'grab'); } 
+    else { canvas.style.cursor = 'crosshair'; }
+
+    if (isDraggingMap) {
+        camera.x -= (e.clientX - mapDragStart.x) / camera.zoom;
+        camera.y -= (e.clientY - mapDragStart.y) / camera.zoom;
+        mapDragStart = { x: e.clientX, y: e.clientY };
+    }
+});
+
+canvas.addEventListener("mouseup", (e) => {
+    isDraggingMap = false;
+    if (isDrawingLine) {
+        let targetStarId = getStarAt(getMousePos(e).x, getMousePos(e).y);
+        if (targetStarId && targetStarId !== startStarId) {
+            let linkId = [startStarId, targetStarId].sort().join('-');
+            
+            // Pojistka proti smazání zlaté čáry
+            let isGolden = constellations.some(c => c.found && c.requiredLinks.some(req => [...req].sort().join('-') === linkId));
+            
+            if (activeLinks.has(linkId)) {
+                if (!isGolden) activeLinks.delete(linkId);
+            } else {
+                activeLinks.add(linkId);
+            }
+            
+            // Uložení tahu do paměti prohlížeče
+            localStorage.setItem("game3_vesmir_links", JSON.stringify(Array.from(activeLinks)));
+            checkWinCondition();
+        }
+    }
+    isDrawingLine = false; startStarId = null;
+});
+
+canvas.addEventListener("wheel", (e) => {
+    e.preventDefault(); camera.zoom = Math.max(0.15, Math.min(camera.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 3));
+}, {passive: false});
+
+function getStarAt(x, y) {
+    for (let id in stars) if (Math.hypot(stars[id].x - x, stars[id].y - y) < stars[id].r + 25) return id;
+    return null;
+}
+
+// --- 4. HERNÍ LOGIKA ---
+function checkWinCondition() {
+    let normalCount = 0; let secretCount = 0;
+
+    constellations.forEach(c => {
+        if (!c.found) {
+            let hasAll = c.requiredLinks.every(req => activeLinks.has([...req].sort().join('-')));
+            if (hasAll) { 
+                c.found = true; 
+                if (c.secret) { c.requiredLinks.forEach(req => { req.forEach(id => { if (stars[id].trueName) stars[id].name = stars[id].trueName; }); }); }
+                updateDiaryList(); 
+                if (c.id === activeConstellationId) openConstellationDetail(c.id);
+            }
+        }
+        if (c.found) { if (c.secret) secretCount++; else normalCount++; }
+    });
+
+    if (normalCount === 15 && !normalWinFired) {
+        normalWinFired = true;
+        localStorage.setItem('game3_normal_won', 'true');
+        window.parent.postMessage({ type: 'vesmir_win' }, '*');
+        setTimeout(() => document.getElementById("win-modal").style.display = "block", 1000);
+    }
+    
+    if (secretCount === 3 && !secretWinFired) {
+        secretWinFired = true;
+        localStorage.setItem('game3_secret_won', 'true');
+        window.parent.postMessage({ type: 'vesmir_secret_win' }, '*');
+        setTimeout(() => document.getElementById("secret-modal").style.display = "block", 1000);
+    }
+}
+
+function draw() {
+    ctx.fillStyle = "#010208"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.save(); ctx.translate(canvas.width/2, canvas.height/2); ctx.scale(camera.zoom, camera.zoom); ctx.translate(-camera.x, -camera.y);
+
+    nebulas.forEach(n => {
+        let grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+        grad.addColorStop(0, n.color); grad.addColorStop(1, "transparent");
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI*2); ctx.fill();
+    });
+
+    let time = Date.now();
+    bgStars.forEach(s => {
+        let alpha = 0.1 + (Math.sin(time * s.speed + s.phase) + 1) * 0.35;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+    });
+
+    if (Math.random() < 0.02) { 
+        meteors.push({ x: camera.x + (Math.random() - 0.5) * canvas.width * 2.5 / camera.zoom, y: camera.y - canvas.height / camera.zoom - 200, speed: 15 + Math.random() * 25, angle: Math.PI / 4 + (Math.random() - 0.5) * 0.2, length: 80 + Math.random() * 200, life: 1.0 });
+    }
+    for (let i = meteors.length - 1; i >= 0; i--) {
+        let m = meteors[i];
+        m.x += Math.cos(m.angle) * m.speed; m.y += Math.sin(m.angle) * m.speed; m.life -= 0.02;
+        if (m.life <= 0) { meteors.splice(i, 1); continue; }
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - Math.cos(m.angle) * m.length, m.y - Math.sin(m.angle) * m.length);
+        let grad = ctx.createLinearGradient(m.x, m.y, m.x - Math.cos(m.angle) * m.length, m.y - Math.sin(m.angle) * m.length);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${m.life})`); grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.strokeStyle = grad; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+
+    planets.forEach(p => {
+        ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+        ctx.shadowBlur = 20; ctx.shadowColor = p.color; ctx.fill(); ctx.shadowBlur = 0;
+        if(p.ring) {
+            ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r*2.2, p.r*0.6, 0.4, 0, Math.PI*2);
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.6)"; ctx.lineWidth = 4; ctx.stroke();
+        }
+    });
+
+    blackholes.forEach(bh => {
+        ctx.beginPath(); ctx.ellipse(bh.x, bh.y, bh.r * 2.8, bh.r * 0.8, 0.2, 0, Math.PI * 2);
+        let diskGrad = ctx.createRadialGradient(bh.x, bh.y, bh.r, bh.x, bh.y, bh.r * 2.8);
+        diskGrad.addColorStop(0, "rgba(255, 150, 50, 0.8)"); diskGrad.addColorStop(1, "rgba(255, 100, 0, 0)");
+        ctx.fillStyle = diskGrad; ctx.fill();
+        ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r * 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 200, 100, 0.15)"; ctx.shadowBlur = 40; ctx.shadowColor = "#f59e0b"; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.arc(bh.x, bh.y, bh.r, 0, Math.PI * 2); ctx.fillStyle = "#000000"; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(bh.x, bh.y, bh.r * 2.8, bh.r * 0.8, 0.2, 0, Math.PI); ctx.fillStyle = diskGrad; ctx.fill();
+    });
+
+    ctx.lineWidth = 3;
+    activeLinks.forEach(link => {
+        let [id1, id2] = link.split('-'); let s1 = stars[id1]; let s2 = stars[id2];
+        let isGolden = constellations.some(c => c.found && c.requiredLinks.some(req => [...req].sort().join('-') === link));
+        
+        ctx.strokeStyle = isGolden ? "#fbbf24" : "rgba(147, 197, 253, 0.5)";
+        if (isGolden) { ctx.shadowBlur = 10; ctx.shadowColor = "#fbbf24"; }
+        ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke(); ctx.shadowBlur = 0;
+    });
+
+    if (isDrawingLine && startStarId) {
+        let s = stars[startStarId]; ctx.strokeStyle = "rgba(255, 255, 255, 0.8)"; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(mouseX, mouseY); ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    for (let id in stars) {
+        let s = stars[id]; let isHovered = (id === hoveredStarId); let isSelected = (id === startStarId);
+        ctx.shadowBlur = isHovered || isSelected ? 25 : 10; ctx.shadowColor = s.color; ctx.fillStyle = s.color;
+        if (isHovered) ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
+        if (isHovered) { ctx.fillStyle = "#fbbf24"; ctx.font = "18px 'Pixelify Sans'"; ctx.fillText(s.name, s.x + 15, s.y - 15); }
+    }
+    ctx.restore(); requestAnimationFrame(draw);
+}
+
+function updateDiaryList() {
+    let html = "";
+    constellations.forEach(c => {
+        let done = c.found ? `<span class="const-status done">✓ Nalezeno</span>` : `<span class="const-status">Nepospojováno</span>`;
+        let active = c.id === activeConstellationId ? "active" : "";
+        let nameToShow = (c.secret && c.found) ? c.trueName : c.name;
+        let secretClass = c.secret ? "secret-item" : "";
+        html += `<div class="const-item ${active} ${secretClass}" onclick="openConstellationDetail('${c.id}')">${nameToShow} ${done}</div>`;
+    });
+    document.getElementById("targets-list").innerHTML = html;
+}
+
+function openConstellationDetail(id) {
+    activeConstellationId = id;
+    let c = constellations.find(x => x.id === id);
+    
+    document.getElementById("detail-title").innerText = (c.secret && c.found) ? c.trueName : c.name;
+    document.getElementById("detail-text").innerText = c.desc;
+    
+    let imgEl = document.getElementById("detail-img");
+    let phEl = document.getElementById("detail-img-placeholder");
+    if (c.img && c.img !== "") { imgEl.src = c.img; imgEl.style.display = "block"; phEl.style.display = "none"; } 
+    else { imgEl.style.display = "none"; phEl.style.display = "flex"; }
+    updateDiaryList(); 
+}
+
+function exitToDiary() { window.parent.postMessage({ type: 'vesmir_close' }, '*'); }
+
+// --- 5. NAČTENÍ ULOŽENÉ HRY (Vykoná se hned po spuštění) ---
+function loadGame() {
+    let savedLinks = localStorage.getItem("game3_vesmir_links");
+    if (savedLinks) {
+        let parsed = JSON.parse(savedLinks);
+        parsed.forEach(link => activeLinks.add(link));
+        
+        // Tiše odfajfkujeme hotová souhvězdí, aniž by znovu vyskakovala okna výhry
+        constellations.forEach(c => {
+            let hasAll = c.requiredLinks.every(req => activeLinks.has([...req].sort().join('-')));
+            if (hasAll) {
+                c.found = true;
+                if (c.secret) { c.requiredLinks.forEach(req => { req.forEach(id => { if (stars[id].trueName) stars[id].name = stars[id].trueName; }); }); }
+            }
+        });
+    }
+    
+    // Zabráníme tomu, aby vyskakovací okna vyskakovala pořád dokola při každém spuštění
+    if (localStorage.getItem('game3_normal_won') === 'true') normalWinFired = true;
+    if (localStorage.getItem('game3_secret_won') === 'true') secretWinFired = true;
+}
+
+loadGame();
+updateDiaryList(); 
+openConstellationDetail("ursa_major"); 
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

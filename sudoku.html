@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Vlakové Sudoku - Zábavní Portál</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Roboto:wght@500;700&display=swap" rel="stylesheet">
+<style>
+    body, html {
+        margin: 0; padding: 0; width: 100%; height: 100%;
+        background-color: #1a1a1a; 
+        
+        background-image: url('pozadi_sudoku.jpeg'); 
+        background-size: cover;
+        background-position: center;
+        
+        display: flex; justify-content: center; align-items: center;
+        font-family: 'Roboto', sans-serif;
+        overflow: hidden;
+    }
+
+    .tablet-bezel {
+        width: 95%; max-width: 900px; aspect-ratio: 16/10; max-height: 90vh; 
+        background: #000;
+        border-radius: 20px; border: 16px solid #111;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.9), 0 15px 30px rgba(0,0,0,0.8);
+        display: flex; flex-direction: column; overflow: hidden;
+        position: relative;
+    }
+
+    .rj-header {
+        background: #facc15; color: #111827; padding: 12px 20px;
+        display: flex; justify-content: space-between; align-items: center;
+        font-weight: bold; border-bottom: 3px solid #ca8a04;
+    }
+    .rj-title { font-size: 18px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 10px;}
+    .rj-icons { font-size: 18px; letter-spacing: 5px; }
+
+    .tablet-screen { background: #1f2937; flex: 1; display: flex; flex-direction: column; position: relative; }
+
+    /* --- MENU SCREEN --- */
+    #menu-screen {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        width: 100%; height: 100%; padding: 20px; box-sizing: border-box;
+    }
+    .menu-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; max-width: 600px;
+    }
+    .level-btn {
+        background: #374151; border: 3px solid #facc15; color: #facc15;
+        padding: 20px 15px; border-radius: 12px; font-size: 20px; font-weight: bold;
+        cursor: pointer; text-transform: uppercase; transition: 0.2s;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+        min-height: 120px;
+    }
+    .level-btn:hover { background: #4b5563; transform: scale(1.05); }
+    .level-btn.bonus { border-color: #ef4444; color: #ef4444; }
+    .level-btn.bonus:hover { background: #7f1d1d; color: white; }
+
+    /* --- GAME SCREEN --- */
+    #game-screen {
+        display: none; flex-direction: row; align-items: stretch; justify-content: center;
+        padding: 30px; height: 100%; box-sizing: border-box; gap: 40px;
+    }
+
+    .game-left { flex: 1; display: flex; justify-content: center; align-items: center; height: 100%; }
+    .game-right { flex: 0.8; display: flex; flex-direction: column; justify-content: center; max-width: 320px; }
+
+    .game-header {
+        width: 100%; display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 20px; color: #f3f4f6; font-size: 20px; font-weight: bold;
+    }
+    .back-btn { background: #374151; color: white; border: 2px solid #facc15; padding: 8px 15px; border-radius: 6px; cursor: pointer; transition: 0.2s;}
+    .back-btn:hover { background: #4b5563; }
+
+    .sudoku-board {
+        display: grid; grid-template-columns: repeat(9, 1fr); gap: 1px;
+        background: #000; border: 4px solid #facc15;
+        height: 100%; max-height: 420px; aspect-ratio: 1/1;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+
+    .cell {
+        background: #374151; display: flex; justify-content: center; align-items: center;
+        font-size: clamp(16px, 3vh, 26px); font-weight: bold; color: #facc15; cursor: pointer; transition: 0.1s;
+    }
+    
+    .cell.border-r { border-right: 2px solid #facc15; }
+    .cell.border-b { border-bottom: 2px solid #facc15; }
+
+    .cell.fixed { background: #111827; cursor: not-allowed; color: #f3f4f6; }
+    .cell.selected { background: #facc15; color: #111827; box-shadow: inset 0 0 0 3px #ca8a04; }
+
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+    .numpad-btn { background: #facc15; border: none; padding: 15px 0; font-size: 24px; font-weight: bold; border-radius: 8px; color: #111827; cursor: pointer; box-shadow: 0 4px 0 #ca8a04; transition: 0.1s; }
+    .numpad-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #ca8a04; }
+    
+    .action-row { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; width: 100%; }
+    .action-btn { width: 100%; background: #3b82f6; color: white; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 8px; box-shadow: 0 4px 0 #2563eb; cursor: pointer; transition: 0.1s; text-transform: uppercase; }
+    .action-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #2563eb; }
+    .action-btn.del { background: #64748b; box-shadow: 0 4px 0 #475569; grid-column: span 3; margin-top: 5px; }
+    .action-btn.clear-all { background: #ef4444; box-shadow: 0 4px 0 #dc2626; }
+    .action-btn.check { background: #10b981; box-shadow: 0 4px 0 #059669; }
+
+    #level-modal {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(17, 24, 39, 0.95); display: none; flex-direction: column;
+        justify-content: center; align-items: center; text-align: center; padding: 20px; box-sizing: border-box; z-index: 100;
+    }
+    #level-modal h2 { color: #facc15; font-family: 'Pixelify Sans', sans-serif; font-size: 36px; margin-bottom: 10px; }
+    #level-modal p { color: #f8fafc; font-size: 18px; line-height: 1.5; margin-bottom: 25px; max-width: 500px; }
+    
+</style>
+</head>
+<body>
+
+<div class="tablet-bezel">
+    <div class="rj-header">
+        <span class="rj-title">🟡 ZÁBAVNÍ PORTÁL</span>
+        <span class="rj-icons">🕒 🌐 ⚙️</span>
+    </div>
+    
+    <div class="tablet-screen">
+        
+        <!-- MENU SCREEN -->
+        <div id="menu-screen">
+            <h2 style="color: #facc15; margin-top: 0; font-size: 28px; margin-bottom: 30px;">Výběr obtížnosti</h2>
+            <div class="menu-grid">
+                <button class="level-btn" id="btn-lvl-0" onclick="startSelectedLevel(0)">
+                    <span>Snadné</span>
+                    <span style="font-size: 14px; font-weight: normal; text-transform: none;"></span>
+                </button>
+                <button class="level-btn" id="btn-lvl-1" onclick="startSelectedLevel(1)">
+                    <span>Střední</span>
+                    <span style="font-size: 14px; font-weight: normal; text-transform: none;"></span>
+                </button>
+                <button class="level-btn" id="btn-lvl-2" onclick="startSelectedLevel(2)">
+                    <span>Těžké</span>
+                    <span style="font-size: 14px; font-weight: normal; text-transform: none;"></span>
+                </button>
+                <button class="level-btn bonus" id="btn-lvl-3" onclick="startSelectedLevel(3)">
+                    <span>Expert</span>
+                    <span style="font-size: 14px; font-weight: normal; text-transform: none;"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="game-screen">
+            <div class="game-left">
+                <div class="sudoku-board" id="board"></div>
+            </div>
+
+            <div class="game-right">
+                <div class="game-header">
+                    <span id="lvl-text">Level</span>
+                    <button class="back-btn" onclick="showMenu()">← Menu</button>
+                </div>
+                
+                <div class="controls">
+                    <button class="numpad-btn" onclick="inputNumber(1)">1</button>
+                    <button class="numpad-btn" onclick="inputNumber(2)">2</button>
+                    <button class="numpad-btn" onclick="inputNumber(3)">3</button>
+                    <button class="numpad-btn" onclick="inputNumber(4)">4</button>
+                    <button class="numpad-btn" onclick="inputNumber(5)">5</button>
+                    <button class="numpad-btn" onclick="inputNumber(6)">6</button>
+                    <button class="numpad-btn" onclick="inputNumber(7)">7</button>
+                    <button class="numpad-btn" onclick="inputNumber(8)">8</button>
+                    <button class="numpad-btn" onclick="inputNumber(9)">9</button>
+                    
+                    <button class="action-btn del" onclick="inputNumber(0)">Vymazat políčko</button>
+                </div>
+
+                <div class="action-row">
+                    <button class="action-btn clear-all" onclick="clearAllInputs()">Smazat vše</button>
+                    <button class="action-btn check" onclick="checkBoard()">Zkontrolovat</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vyskakovací zpráva -->
+        <div id="level-modal">
+            <h2 id="modal-title">Dobra praceee</h2>
+            <p id="modal-text">Nepřekvapuje mě, že jsi to zvládla</p>
+            <div id="modal-buttons" style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const levels = [
+    "530070000600195000098000060800060003400803001700020006060000280000419005000080079",
+    "004000630000805009500003000000700000403000801000001000000500002700308000012000400",
+    "000000010400000200080005040002000300000003080060070900000004000200006000800010007",
+    "800000000003600000070090200050007000000045700000100030001000068008500010090000400"
+];
+
+let currentLevel = 0;
+let boardState = [];
+let fixedState = [];
+let selectedIndex = -1;
+
+function showMenu() {
+    document.getElementById("menu-screen").style.display = "flex";
+    document.getElementById("game-screen").style.display = "none";
+    document.getElementById("level-modal").style.display = "none";
+
+    // Vykreslení odškrtnutí a barev u hotových levelů
+    for (let i = 0; i <= 3; i++) {
+        let btn = document.getElementById("btn-lvl-" + i);
+        if (btn && localStorage.getItem("sudoku_lvl_" + i) === "done") {
+            btn.style.backgroundColor = "#064e3b"; // Tmavě zelená barva pozadí
+            btn.style.borderColor = "#10b981";     // Zelený okraj
+            btn.style.color = "#a7f3d0";           // Zelený text
+            
+            // Přidání fajfky, pokud tam ještě není
+            if (!btn.innerHTML.includes("✅")) {
+                btn.innerHTML += "<span style='font-size: 16px; margin-top: 5px; color: #10b981;'>✅ Splněno</span>";
+            }
+        }
+    }
+}
+
+function startSelectedLevel(levelIndex) {
+    currentLevel = levelIndex;
+    document.getElementById("menu-screen").style.display = "none";
+    document.getElementById("game-screen").style.display = "flex";
+    initLevel();
+}
+
+function initLevel() {
+    const boardDiv = document.getElementById("board");
+    boardDiv.innerHTML = "";
+    boardState = [];
+    fixedState = [];
+    selectedIndex = -1;
+
+    let puzzle = levels[currentLevel];
+    
+    if(currentLevel === 0) document.getElementById("lvl-text").innerText = "Snadné";
+    if(currentLevel === 1) document.getElementById("lvl-text").innerText = "Střední";
+    if(currentLevel === 2) document.getElementById("lvl-text").innerText = "Těžké";
+    if(currentLevel === 3) {
+        document.getElementById("lvl-text").innerText = "Expert";
+        document.getElementById("lvl-text").style.color = "#ef4444";
+    } else {
+        document.getElementById("lvl-text").style.color = "#f3f4f6";
+    }
+
+    for (let i = 0; i < 81; i++) {
+        let val = parseInt(puzzle.charAt(i));
+        boardState.push(val);
+        fixedState.push(val !== 0);
+
+        let cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.id = "cell-" + i;
+        
+        let row = Math.floor(i / 9);
+        let col = i % 9;
+        if (col === 2 || col === 5) cell.classList.add("border-r");
+        if (row === 2 || row === 5) cell.classList.add("border-b");
+
+        if (val !== 0) {
+            cell.innerText = val;
+            cell.classList.add("fixed");
+        } else {
+            cell.onclick = () => selectCell(i);
+        }
+
+        boardDiv.appendChild(cell);
+    }
+}
+
+function selectCell(index) {
+    if (fixedState[index]) return;
+    
+    if (selectedIndex !== -1) {
+        document.getElementById("cell-" + selectedIndex).classList.remove("selected");
+    }
+    
+    selectedIndex = index;
+    document.getElementById("cell-" + index).classList.add("selected");
+}
+
+function inputNumber(num) {
+    if (selectedIndex === -1) return;
+    boardState[selectedIndex] = num;
+    let cell = document.getElementById("cell-" + selectedIndex);
+    cell.innerText = num === 0 ? "" : num;
+}
+
+function clearAllInputs() {
+    if(confirm("Opravdu chceš smazat všechna svá čísla a začít odznova?")) {
+        for (let i = 0; i < 81; i++) {
+            if (!fixedState[i]) {
+                boardState[i] = 0;
+                document.getElementById("cell-" + i).innerText = "";
+            }
+        }
+    }
+}
+
+function checkBoard() {
+    let emptyCount = boardState.filter(v => v === 0).length;
+    if (emptyCount > 0) {
+        alert(`Zbývá doplnit ${emptyCount} políček.`);
+        return;
+    }
+
+    if (isValidSudoku()) {
+        showLevelComplete();
+    } else {
+        alert("Někde tam máš chybkuu, čísla se ti v nějaké řadě, sloupci nebo čtverci opakují.");
+    }
+}
+
+function isValidSudoku() {
+    let isValid = true;
+    for (let r = 0; r < 9; r++) {
+        let set = new Set();
+        for (let c = 0; c < 9; c++) set.add(boardState[r * 9 + c]);
+        if (set.size !== 9) isValid = false;
+    }
+    for (let c = 0; c < 9; c++) {
+        let set = new Set();
+        for (let r = 0; r < 9; r++) set.add(boardState[r * 9 + c]);
+        if (set.size !== 9) isValid = false;
+    }
+    for (let br = 0; br < 3; br++) {
+        for (let bc = 0; bc < 3; bc++) {
+            let set = new Set();
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    set.add(boardState[(br * 3 + i) * 9 + (bc * 3 + j)]);
+                }
+            }
+            if (set.size !== 9) isValid = false;
+        }
+    }
+    return isValid;
+}
+
+function showLevelComplete() {
+    const modal = document.getElementById("level-modal");
+    const title = document.getElementById("modal-title");
+    const text = document.getElementById("modal-text");
+    const btns = document.getElementById("modal-buttons");
+    
+    // ULOŽENÍ POSTUPU DO PAMĚTI
+    localStorage.setItem("sudoku_lvl_" + currentLevel, "done");
+
+    modal.style.display = "flex";
+
+    if (currentLevel === 0) {
+        title.innerText = "Snadná úroveň splněna!";
+        text.innerText = "Rozehřívačka noo";
+        btns.innerHTML = `<button class="action-btn check" style="width:auto; padding: 12px 25px;" onclick="showMenu()">Zpět do menu</button>`;
+    } 
+    else if (currentLevel === 1) {
+        title.innerText = "Střední úroveň hotova!";
+        text.innerText = "((Nebudu lhát, mně už to chvilku trvalo))";
+        btns.innerHTML = `<button class="action-btn check" style="width:auto; padding: 12px 25px;" onclick="showMenu()">Zpět do menu</button>`;
+    }
+    else if (currentLevel === 2) {
+        title.innerText = "Těžká úroveň dokončena!";
+        text.innerText = "V deníku to máš odfajfkovaný\n\nPro achievement musíš dodělat ještě poslední úroveň";
+        btns.innerHTML = `
+            <button class="action-btn check" style="width:auto; padding: 12px 25px;" onclick="finishNormal()">Zapsat výhru do deníku</button>
+            <button class="action-btn" style="width:auto; padding: 12px 25px; background:#4b5563; box-shadow:0 4px 0 #374151;" onclick="showMenu()">Zpět do menu</button>
+        `;
+    }
+    else if (currentLevel === 3) {
+        title.style.color = "#ef4444";
+        title.innerText = "🏆";
+        text.innerText = "Klobouceeek, neoficiálně uznávám, že to sudoku ti možná jde o trochu lépe než mně";
+        btns.innerHTML = `<button class="action-btn check" style="width:auto; padding: 12px 25px; background:#facc15; color:#000; box-shadow: 0 4px 0 #ca8a04;" onclick="finishSecret()">Získat achievement</button>`;
+    }
+}
+
+function finishNormal() {
+    window.parent.postMessage({ type: 'sudoku_win' }, '*');
+    window.parent.postMessage({ type: 'sudoku_close' }, '*');
+}
+
+function finishSecret() {
+    window.parent.postMessage({ type: 'sudoku_secret_win' }, '*');
+    window.parent.postMessage({ type: 'sudoku_close' }, '*');
+}
+
+// Start ukáže nejdřív menu
+showMenu();
+</script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Všechno nejlepší, Hani</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&family=Lora:ital,wght@0,400;0,500;1,400&family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; background: #030307; color: #f8fafc; font-family: 'Lora', Georgia, serif; overflow-x: hidden; }
+
+  #sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; animation: dawn 2.4s ease-out both; }
+  @keyframes dawn { from { opacity: 0; } }
+
+  .top-nav { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 24px; background: rgba(3,3,7,.78); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(168,85,247,.35); }
+  .nav-title { font-family: 'Fira Code', monospace; font-size: 14px; color: #c084fc; letter-spacing: 1px; }
+
+  .pix { font-family: 'Pixelify Sans', sans-serif; font-size: 17px; color: #F9F6F0; cursor: pointer; text-transform: uppercase;
+    border: 4px solid; padding: 8px 20px; }
+  .pix:focus-visible, .cue:focus-visible { outline: 3px solid #fde047; outline-offset: 3px; }
+  .back-btn { background: #6a7a30; border-color: #92a44b #3a4417 #3a4417 #92a44b; text-shadow: 2px 2px 0 #3a4417; }
+  .back-btn:hover { background: #7b8d38; }
+  #veil { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    background: #6d28d9; border-color: #a78bfa #3b0764 #3b0764 #a78bfa; text-shadow: 2px 2px 0 #3b0764; text-transform: none; white-space: nowrap; }
+  #veil:hover { background: #7c3aed; }
+
+  /* Úvodní obrazovka: samotný vesmír a nápis */
+  .hero { position: relative; z-index: 10; min-height: calc(100svh - 62px); display: grid; place-content: center; justify-items: center;
+    text-align: center; padding: 20px 12px 96px; background: radial-gradient(ellipse at center, rgba(3,3,7,.62) 0%, rgba(3,3,7,0) 62%); }
+  .ascii-banner { font-family: 'Fira Code', monospace; font-size: clamp(6px, 1.3vw, 13px); line-height: 1.15; margin: 0; max-width: 100%; overflow-x: auto; white-space: pre;
+    background: linear-gradient(90deg, #fde047, #f472b6, #c084fc, #38bdf8, #fde047); background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(244,114,182,.5)); animation: shimmer 6s linear infinite, boot 1.6s steps(1) .4s both; }
+  @keyframes shimmer { to { background-position: 200% center; } }
+  @keyframes boot { 0% { opacity: 0; } 18% { opacity: 1; } 28% { opacity: .15; } 42% { opacity: 1; } 52% { opacity: .5; } 62%, 100% { opacity: 1; } }
+  .hero-sub { font-family: 'Pixelify Sans', sans-serif; font-size: clamp(18px, 3.4vw, 26px); color: #fef08a; margin: 22px 0 0; letter-spacing: 1px; text-shadow: 0 0 18px rgba(250,204,21,.45); }
+  .cue { margin-top: 44px; font-family: 'Fira Code', monospace; font-size: 14px; color: #c084fc; text-decoration: none; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(8px); } }
+
+  .fade { transition: opacity 1s ease, transform 1s ease; }
+  body.clear .fade { opacity: 0; transform: translateY(10px); pointer-events: none; }
+
+  .container { position: relative; z-index: 10; max-width: 900px; margin: 0 auto; padding: 10px 18px 120px; display: flex; flex-direction: column; gap: 44px; }
+
+  /* Okna ve stylu retro systému */
+  .win { background: rgba(7,7,19,.8); backdrop-filter: blur(10px); border: 2px solid #4c1d95;
+    box-shadow: 7px 7px 0 rgba(192,132,252,.26), 0 0 60px rgba(124,58,237,.16); scroll-margin-top: 80px; }
+  .win-bar { display: flex; align-items: center; gap: 12px; padding: 7px 12px; color: #1a0b2e;
+    background: linear-gradient(90deg, #facc15, #f472b6 55%, #a78bfa); font-family: 'Pixelify Sans', sans-serif; font-size: 16px; }
+  .dots { display: flex; gap: 6px; } .dots i { width: 10px; height: 10px; background: #1a0b2e; display: block; }
+  .win-title { flex: 1; }
+  .counter-badge { font-family: 'Fira Code', monospace; font-size: 13px; background: #1a0b2e; color: #fde047; padding: 2px 10px; }
+  .win-body { padding: 26px 30px 32px; }
+  .win h2 { margin: 0 0 22px; font: 700 clamp(22px, 4vw, 30px) 'Pixelify Sans', sans-serif; color: #facc15; text-shadow: 0 0 16px rgba(250,204,21,.35); }
+
+  /* Síň slávy */
+  .achiev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .achiev-item { position: relative; padding: 14px 16px 14px 44px; display: flex; flex-direction: column; gap: 5px; }
+  .achiev-item::before { position: absolute; left: 14px; top: 12px; font-size: 20px; line-height: 1; }
+  .achiev-item.unlocked { background: linear-gradient(135deg, rgba(250,204,21,.14), rgba(168,85,247,.14)); border: 1px solid rgba(250,204,21,.6); }
+  .achiev-item.unlocked::before { content: '★'; color: #fde047; text-shadow: 0 0 12px #facc15; }
+  .achiev-item.locked { background: rgba(15,23,42,.55); border: 1px dashed rgba(100,116,139,.4); opacity: .65; }
+  .achiev-item.locked::before { content: '☆'; color: #64748b; }
+  .achiev-day { font-family: 'Fira Code', monospace; font-size: 12px; color: #94a3b8; }
+  .achiev-name { font-family: 'Pixelify Sans', sans-serif; font-size: 17px; color: #fde047; }
+  .achiev-item.locked .achiev-name { color: #64748b; }
+  .achiev-desc { font-family: 'Roboto', sans-serif; font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+
+  /* Vzkaz */
+  .letter-text { font-size: 17.5px; line-height: 1.85; color: #e2e8f0; max-width: 66ch; margin: 0 auto; }
+  .letter-text p { margin: 0 0 20px; }
+  .letter-highlight { font-size: 23px; font-style: italic; color: #fde047; border-left: 3px solid #f472b6; padding-left: 18px; margin: 30px 0; line-height: 1.5; text-shadow: 0 0 20px rgba(250,204,21,.3); }
+
+  /* Zákulisí */
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .stat-box { background: rgba(30,41,59,.55); border: 2px solid; border-color: #38bdf8 #0c4a6e #0c4a6e #38bdf8; padding: 14px; text-align: center; }
+  .stat-num { font-family: 'Pixelify Sans', sans-serif; font-size: 30px; color: #38bdf8; text-shadow: 0 0 14px rgba(56,189,248,.5); }
+  .stat-lbl { font-family: 'Roboto', sans-serif; font-size: 13px; color: #94a3b8; margin-top: 4px; }
+  .bts-list { margin: 0; padding-left: 20px; color: #cbd5e1; line-height: 1.75; font-size: 16px; max-width: 70ch; }
+  .bts-list li { margin-bottom: 10px; }
+
+  @media (max-width: 600px) {
+    .top-nav { padding: 10px 14px; } .nav-title { display: none; } .win-body { padding: 20px 18px 24px; } .letter-text { font-size: 16.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<div class="top-nav">
+  <div class="nav-title">✦ COSMIC_ARCHIVE // 05.01.2027 ✦</div>
+  <button class="pix back-btn" onclick="goBack()">← Zpět do menu</button>
+</div>
+
+<header class="hero fade">
+<pre class="ascii-banner">
+ __     __ ____   _____  ____  _   _  _   _   ___    _   _  _____      _  _      _____  ____  ____  ___  _
+ \ \   / // ___| | ____|/ ___|| | | || \ | | / _ \  | \ | || ____|    | || |    | ____||  _ \/ ___||_ _|| |
+  \ \ / / \___ \ |  _| | |    | |_| ||  \| || | | | |  \| ||  _|   _  | || |    |  _|  | |_) \___ \ | | | |
+   \ V /   ___) || |___| |___ |  _  || |\  || |_| | | |\  || |___ | |_| || |___ | |___ |  __/ ___) || | |_|
+    \_/   |____/ |_____|\____||_| |_||_| \_| \___/  |_| \_||_____| \___/ |_____||_____||_|   |____/|___|(_)
+</pre>
+  <p class="hero-sub"> Mám tě moc rád, Hani </p>
+  <a class="cue" href="#obsah">↓ odroluj dolů</a>
+</header>
+
+<main class="container fade" id="obsah">
+
+  <section class="win">
+    <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><span class="win-title">sin_slavy.exe</span><span class="counter-badge" id="achiev-counter">Získáno: 0 / 13</span></div>
+    <div class="win-body">
+      <h2>Síň slávy</h2>
+      <div class="achiev-grid" id="achiev-grid"></div>
+    </div>
+  </section>
+
+  <section class="win">
+    <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><span class="win-title">vzkaz.txt</span></div>
+    <div class="win-body">
+      <h2>Celý vzkaz z poslední stránky</h2>
+      <div class="letter-text">
+            <p>This time, there really are no games, no quests, nothing like that. I made this whole diary mostly so that at the very end, I could tell you something I sometimes struggle to put into normal words. Not simply just because of me, but because the way I see you, what you mean to me, and how much I appreciate you can barely be put into words at all.</p>
+            <p>You’re probably surprised right now that not only am I recording a voice message for you, I’m also doing it in English — which you know are two things I absolutely hate and never do. Yet it wasn’t even that hard to realize that with you, I don’t mind them at all. And I actually kind of enjoy doing them for you. With you, I feel like I can just be myself. I don’t have to feel embarrassed about the things I do, and I know you’d never judge me for who I am. It’s honestly unbelievable how good it feels just being around you.</p>
+            <p>When I look back at this past year, I keep thinking about how insanely lucky I am that you became such a big part of my life. You have no idea how many times just your presence, a single text, or simply spending time together managed to make my whole day better. When you wrote to me for my last birthday that you feel safe around me and that you can be yourself with me… that meant so much to me. Because that is exactly how I feel with you. We can laugh at completely stupid things, climb mountains together, play Sudoku on the train, or just sit in silence — and in all those moments, I always think to myself that there’s nowhere else in the world I’d rather be. That is the exact moment I want to remember forever.</p>
+
+            <div class="letter-highlight">
+                I also want you to know something that I maybe don’t say enough.<br>
+                You matter. A lot.
+            </div>
+
+            <p>And I really hope you never start believing that you don’t. I hope you never feel like you’re bothering someone, that you’re not important enough, that people would be better off without you, or that your presence doesn’t make a difference. Because it does. It really does.</p>
+            <p>I know that sometimes you overthink things, and sometimes you worry about other people more than about yourself. I’ve seen it in the way you care about me, even in completely stupid situations. You worry about whether I’ll get enough sleep, whether I have to travel too far, whether something will be too much for me, whether I’m okay the next day. You think about these things even when you don’t have to. And I want you to know that I notice it.</p>
+            <p>I notice you. I notice how much you care. I notice the little things you do. I remember the moments when you tried to help me, the times when you were worried about me, and even the moments when you probably thought you were doing absolutely nothing special. But you are not “nothing special” to me.</p>
+            <p>There are still so many places to go, things to do, food to eat, and probably way too many plans to organize. And I would really, really love to experience a lot of them with you. I don’t know what the future will look like. We’ll both change, meet new people, go to different places, get busy, deal with our own problems, and probably lose track of time sometimes. That’s just how life works. But I really hope that somewhere in all of that, we’ll always find our way back to each other. Because I don’t want you to be just someone I used to know. I want you to be one of those people I can look back at years from now and think: <em>“I’m really glad I met her.”</em> And actually… I already know that I will.</p>
+            <p>For your birthday, I wish you a year where you have just as much peace and space as you give to the people around you. You have this rare ability to create a space where someone doesn’t have to pretend or adjust to anything. They can just be. And honestly, that’s harder to find nowadays than band-aids in a wallet when you actually need them.</p>
+            <p>I wish for you to be truly, genuinely happy. For all the good you put out into the world to come right back to you. For you to never doubt how important you are and how much you mean to me. And no matter what happens in life, I want you to know that I will always be here for you. That with me, you’ll always have a place where you can hide from the whole world, cry it out, or just laugh.</p>
+            <p>Whatever happens, I know that having you in my life is one of the best things that ever happened to me.</p>
+            <p style="color:#fde047; font-size:19px; margin-top:26px;">
+                Všechno nejlepší k narozeninám, Hani.<br>
+                S láskou, tvůj oblíbený zloděj frází.<br>
+                <br>
+                Miluju tě 🫶
+            </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="win">
+    <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><span class="win-title">zakulisi.log</span></div>
+    <div class="win-body">
+      <h2>Making of</h2>
+      <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-num">13</div>
+                <div class="stat-lbl">Dní &amp; kapitol v deníku</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num">cca 83 </div>
+                <div class="stat-lbl">Hodin času čisté práce</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num">112</div>
+                <div class="stat-lbl">Souborů, ze kterých je kód sestaven</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num">cca 9600</div>
+                <div class="stat-lbl">Řádků kódu</div>
+            </div>
+      
+  </section>
+
+</main>
+
+<button id="veil" class="pix" aria-pressed="false">☄ Zakrýt text</button>
+
+<script>
+const ACHIEVEMENTS = [
+    { day: "24. Prosinec", key: "achiev_game1_S",      title: "🏆 MISTR SEZNAM",          desc: "Dokonce si to zvládla během 1 dne, to se ti nepovedlo ani v realitě" },
+    { day: "25. Prosinec", key: "achiev_game2_Korab",  title: "🏆 PARKMASTER",            desc: "Je vidět ten trénink viď" },
+    { day: "26. Prosinec", key: "achiev_game3_Vesmir", title: "🏆 STARGAZER",             desc: "Někdy si musíme jen tak zase lehnout a pozorovat hvězdy <3" },
+    { day: "27. Prosinec", key: "achiev_game4_Geo",    title: "🏆 GPSka",                 desc: "Tohle nechápu, jak si mohla zvládnout, jak tě znám" },
+    { day: "28. Prosinec", key: "achiev_game5_Tetris", title: "🏆 KOSTIČKOVANÁ",          desc: "Fakt doufám, že nemáš vyšší skóre, než já" },
+    { day: "29. Prosinec", key: "achiev_game6_TatryRun",title:"🏆 ŽÁDNEJ ORIGINÁLNÍ NÁZEV", desc: "Méně trefených důchodců, než v jednom autobuse 😀" },
+    { day: "30. Prosinec", key: "achiev_game7_Sudoku", title: "🏆 JSI V TOM LEPŠÍ NEŽ JÁ NO 🙄", desc: "Tady musím sklopit uši nebo jak se to říka, dobrá práce Hani" },
+    { day: "31. Prosinec", key: "achiev_game8_Silvestr",title:"🏆 2027",                  desc: "🥳" },
+    { day: "1. Leden",     key: "achiev_game9_Wordle", title: "🏆 NOVOROČNÍ WORLDE",      desc: "Uhodla jsi novoroční slova" },
+    { day: "2. Leden",     key: "achiev_game10_Fotbal",title: "🏆 ČISTÝ KONTO",           desc: "Moje vysvětlování možná nebylo tak k ničemu" },
+    { day: "3. Leden",     key: "achiev_game11_Mapa",  title: "🏆 OBJEVITELKA FILIPÍN",   desc: "Třeba se i na tu pláž podíváš viď, se žraloky třeba 😂" },
+    { day: "4. Leden",     key: "achiev_game12",       title: "🏆 KONEC KAPITALISMU",     desc: "Dokázala jsi porazit i tuhle totálně random rpg" },
+    { day: "5. Leden",     key: "achiev_game13",       title: "🏆 VŠECHNO NEJLEPŠÍ, HANI!", desc: "Došla jsi až na úplně poslední stránku deníku" }
+];
+
+function renderAchievements() {
+  const grid = document.getElementById("achiev-grid");
+  const demo = /demo/.test(location.search); // přidej ?demo a uvidíš všechny odemčené
+  let count = 0;
+  grid.innerHTML = ACHIEVEMENTS.map(a => {
+    let ok = demo;
+    try { ok = ok || localStorage.getItem(a.key) === "true"; } catch (e) {}
+    if (ok) count++;
+    return `<div class="achiev-item ${ok ? 'unlocked' : 'locked'}">
+      <div class="achiev-day">${a.day}</div>
+      <div class="achiev-name">${ok ? a.title : '🔒 ???'}</div>
+      <div class="achiev-desc">${ok ? a.desc : 'Tento achievement zatím čeká na odemčení v deníku.'}</div></div>`;
+  }).join("");
+  document.getElementById("achiev-counter").textContent = `Získáno: ${count} / ${ACHIEVEMENTS.length}`;
+}
+
+// ===== VESMÍR Z ASCII SYMBOLŮ: mlhovina, spirální galaxie, planeta s prstenci a měsícem, hvězdy s paralaxou, meteory =====
+const cv = document.getElementById("sky"), ctx = cv.getContext("2d");
+const P = ["#38bdf8", "#818cf8", "#c084fc", "#f472b6", "#fde047", "#67e8f9"];
+const GAL = " .·:*+✦#@", PL = " .:-=+*#%@";
+const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W, H, cw, ch, cols, rows, stars = [], shoots = [], bits = [], t = rm ? 6 : 0, dd = 1;
+
+function size() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cw = W < 640 ? 9 : 11; ch = Math.round(cw * 1.45); cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
+  stars = Array.from({ length: Math.round(cols * rows / 26) }, () => ({
+    x: Math.random() * cols, y: Math.random() * rows, z: Math.random(), ph: Math.random() * 6.28, sp: .02 + Math.random() * .05, c: P[Math.random() * P.length | 0] }));
+  if (rm) frame();
+}
+
+function frame() {
+  t += rm ? 0 : .016;
+  const sy = scrollY, clear = document.body.classList.contains("clear");
+  dd += ((clear ? 1 : 1 - .45 * Math.min(1, sy / (H * .8))) - dd) * .08;
+  ctx.globalAlpha = 1; ctx.fillStyle = "#030307"; ctx.fillRect(0, 0, W, H);
+  ctx.font = `bold ${cw + 2}px 'Fira Code', monospace`; ctx.textBaseline = "top";
+
+  const gx = cols * .5, gy = rows * .46, gr = Math.min(cols * .42, rows * 1.4) * .95, ca = Math.cos(.5), sa = Math.sin(.5);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    // mlhovina
+    const n = Math.sin(x * .06 + t * .4) + Math.sin(y * .09 - t * .3) + Math.sin((x + y) * .045 + t * .2) + Math.sin(Math.hypot(x - cols * .2, (y - rows * .8) * 1.5) * .09 - t * .5);
+    if (n > 1.5) {
+      ctx.globalAlpha = Math.min(.3, (n - 1.5) * .35) * dd; ctx.fillStyle = P[Math.abs((n * 1.7 + x * .03) | 0) % P.length];
+      ctx.fillText(n > 2.4 ? "▒" : "░", x * cw, y * ch);
+    }
+    // galaxie se dvěma rameny
+    const dx = x - gx, dy = (y - gy) * 1.45, u = dx * ca + dy * sa, w = (-dx * sa + dy * ca) * 1.8, rr = Math.hypot(u, w);
+    if (rr < gr && rr > .8) {
+      const arm = Math.cos(2 * (Math.atan2(w, u) - Math.log(rr + 1) * 2.4 + t * .3)), k = rr / gr;
+      const I = Math.max(0, arm * .9 + .1) * (1 - k) + Math.exp(-rr / (gr * .1));
+      if (I > .2) {
+        ctx.globalAlpha = Math.min(.9, I) * dd; ctx.fillStyle = I > 1 ? "#fde047" : k < .25 ? "#f472b6" : k < .55 ? "#c084fc" : k < .8 ? "#818cf8" : "#38bdf8";
+        ctx.fillText(GAL[Math.min(9, I * 9 | 0)], x * cw, y * ch);
+      }
+    }
+  }
+
+  // planeta s prstenci a měsícem
+  const R = Math.max(7, Math.min(cols, rows * 1.4) * .12), px = Math.min(cols * .82, cols - R * 2.2 - 1), py = rows * .76, pc = Math.cos(-.35), ps = Math.sin(-.35);
+  for (let y = Math.floor(py - R); y <= py + R; y++) for (let x = Math.floor(px - R * 2.2); x <= px + R * 2.2; x++) {
+    const dx = x - px, dy = (y - py) * 1.45, d = Math.hypot(dx, dy), u = dx * pc + dy * ps, w = -dx * ps + dy * pc, e = Math.hypot(u / (R * 2.1), w / (R * .55));
+    if (e > .62 && e < 1 && !(e > .8 && e < .86) && (w > 0 || d >= R)) {
+      ctx.globalAlpha = .8 * dd; ctx.fillStyle = e < .8 ? "#67e8f9" : "#c084fc"; ctx.fillText(e < .8 ? "=" : "-", x * cw, y * ch);
+    } else if (d < R) {
+      const nx = dx / R, ny = dy / R, nz = Math.sqrt(1 - nx * nx - ny * ny);
+      const v = Math.max(0, -.55 * nx - .5 * ny + .67 * nz) + Math.sin(ny * 8 + Math.sin(nx * 3 + t * .5)) * .12, i = Math.max(0, Math.min(9, v * 9.5 | 0));
+      if (i < 1) continue;
+      ctx.globalAlpha = .95 * dd; ctx.fillStyle = `hsl(${28 + ny * 34} 90% ${35 + v * 38}%)`; ctx.fillText(PL[i], x * cw, y * ch);
+    }
+  }
+  ctx.globalAlpha = dd; ctx.fillStyle = "#e0f2fe"; ctx.fillText("◉", (px + Math.cos(t * .6) * R * 1.9) * cw, (py + Math.sin(t * .6) * R * .35) * ch);
+
+  // hvězdy ve třech hloubkách (paralaxa při skrolování)
+  for (const s of stars) {
+    s.ph += s.sp; const g = (Math.sin(s.ph) + 1) / 2; if (g < .2) continue;
+    ctx.globalAlpha = (.25 + g * .75) * (.5 + .5 * s.z) * dd; ctx.fillStyle = s.c;
+    ctx.fillText(s.z > .8 ? (g > .8 ? "✦" : "✧") : s.z > .45 ? (g > .6 ? "+" : "*") : "·",
+      ((s.x * cw + t * s.z * 14) % W + W) % W, ((s.y * ch - sy * (.08 + .5 * s.z)) % H + H) % H);
+  }
+
+  // souhvězdí Andromeda (vlevo nahoře) a Perseus (vpravo nahoře), bez popisků
+  const cs = Math.min(W * .32, 300), cy0 = H * .09 - sy * .12;
+  const CON = [
+    { x: W * .05, y: 0, p: [[0, .3], [.2, .5], [.42, .62], [.82, .8], [.56, .4], [.68, .2]], e: [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5]] },
+    { x: W * .95 - cs * .7, y: H * .04, p: [[.3, .05], [.45, .3], [.62, .5], [.55, .75], [.4, 1], [.2, .62], [.05, .45]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [1, 5], [5, 6]] }
+  ];
+  CON.forEach((c, j) => {
+    const q = c.p.map(([a, b]) => [c.x + a * cs, cy0 + c.y + b * cs * .55]);
+    c.e.forEach(([a, b], i) => {
+      const [x1, y1] = q[a], [x2, y2] = q[b], n = Math.max(2, Math.hypot(x2 - x1, y2 - y1) / (cw * .9) | 0);
+      for (let k = 1; k < n; k++) {
+        ctx.globalAlpha = (.35 + .2 * Math.sin(t * 1.5 + k + i + j * 2)) * dd; ctx.fillStyle = "#93c5fd";
+        ctx.fillText("·", x1 + (x2 - x1) * k / n - cw / 2, y1 + (y2 - y1) * k / n - ch / 2);
+      }
+    });
+    q.forEach(([x, y], i) => {
+      ctx.globalAlpha = (.75 + .25 * Math.sin(t * 2 + i * 1.7 + j)) * dd; ctx.fillStyle = i % 2 ? "#fde047" : "#fff";
+      ctx.fillText("✦", x - cw / 2, y - ch / 2);
+    });
+  });
+
+  // meteory
+  if (!rm && Math.random() < .008) shoots.push({ x: Math.random() * W, y: Math.random() * H * .5, vx: 6 + Math.random() * 5, vy: 2.5 + Math.random() * 3, l: 1 });
+  shoots = shoots.filter(s => (s.l -= .012) > 0);
+  for (const s of shoots) {
+    s.x += s.vx; s.y += s.vy;
+    for (let k = 0; k < 14; k++) { ctx.globalAlpha = s.l * (1 - k / 14) * dd; ctx.fillStyle = k ? "#f9a8d4" : "#fff"; ctx.fillText(k ? (k < 6 ? "*" : "·") : "✦", s.x - s.vx * k * .9, s.y - s.vy * k * .9); }
+  }
+
+  // jiskry po kliknutí
+  bits = bits.filter(b => (b.l -= .016) > 0);
+  for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += .08; ctx.globalAlpha = b.l; ctx.fillStyle = b.c; ctx.fillText(b.g, b.x, b.y); }
+  ctx.globalAlpha = 1;
+}
+
+function loop() { frame(); if (!rm) requestAnimationFrame(loop); }
+addEventListener("resize", size);
+addEventListener("scroll", () => { if (rm) frame(); }, { passive: true });
+addEventListener("pointerdown", e => {
+  if (e.target.closest(".win, button, a")) return;
+  for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, s = 1 + Math.random() * 4;
+    bits.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, l: 1, c: P[i % 6], g: "✦+*·"[i % 4] }); }
+  if (rm) frame();
+});
+
+// ===== Odkrýt vesmír: okna zprůhlední, zbyde jen scéna =====
+const veil = document.getElementById("veil");
+veil.addEventListener("click", () => {
+  const on = document.body.classList.toggle("clear");
+  veil.textContent = on ? "✦ Vrátit text" : "☄ Odkrýt vesmír";
+  veil.setAttribute("aria-pressed", on);
+});
+addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("clear")) veil.click(); });
+
+function goBack() {
+  try { window.parent.postMessage({ type: 'secret_close' }, '*'); } catch (e) {}
+}
+
+renderAchievements();
+size();
+loop();
+</script>
+</body>
+</html>

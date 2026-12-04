@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+<title>Wordle Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@500;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+    body, html {
+        margin: 0; padding: 0; width: 100%; height: 100%;
+        background-color: #121213; color: #ffffff;
+        font-family: 'Roboto', sans-serif;
+        display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+        overflow: hidden;
+    }
+    
+    header {
+        width: 100%; border-bottom: 1px solid #3a3a3c;
+        display: flex; justify-content: center; align-items: center; padding: 15px 20px;
+        position: relative; box-sizing: border-box; min-height: 65px;
+    }
+    header h1 { margin: 0; font-family: 'Pixelify Sans', sans-serif; font-size: 32px; letter-spacing: 2px; color: #f8fafc; }
+    
+    #back-btn {
+        position: absolute; left: 15px; background: #3a3a3c; color: white;
+        border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold;
+        cursor: pointer; display: none; font-size: 14px;
+    }
+    #back-btn:hover { background: #565758; }
+
+    /* --- NOVÝ CENTROVANÝ ČASOVAČ S LIŠTOU --- */
+    #timer-container {
+        display: none; flex-direction: column; align-items: center; justify-content: center;
+        width: 100%; padding: 10px 20px; box-sizing: border-box;
+        background: #1a1a1c; border-bottom: 1px solid #3a3a3c;
+    }
+    #timer-text {
+        font-family: 'Pixelify Sans', sans-serif; font-size: 26px; 
+        color: #ef4444; font-weight: bold; margin-bottom: 8px;
+    }
+    .progress-bg {
+        width: 100%; max-width: 400px; height: 12px; 
+        background: #3a3a3c; border-radius: 6px; overflow: hidden;
+    }
+    #timer-fill {
+        width: 100%; height: 100%; background: #ef4444; 
+        transition: width 1s linear, background-color 0.3s;
+    }
+
+    /* --- MENU SCREEN --- */
+    #menu-screen {
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        flex-grow: 1; width: 100%; padding: 20px; box-sizing: border-box;
+    }
+    .menu-btn {
+        background: #3a3a3c; color: #fff; border: 2px solid #565758;
+        padding: 20px; margin: 10px; width: 100%; max-width: 320px;
+        border-radius: 12px; font-size: 20px; font-weight: bold;
+        cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 5px;
+    }
+    .menu-btn:hover:not(:disabled) { background: #565758; transform: translateY(-3px); }
+    .menu-btn span { font-size: 14px; font-weight: normal; color: #a1a1aa; }
+    .menu-btn.blitz { border-color: #ef4444; }
+    
+    .menu-btn.done {
+        background: #166534; border-color: #22c55e; color: #bbf7d0; cursor: default;
+    }
+    .menu-btn.done span { color: #86efac; }
+
+    #save-diary-btn {
+        margin-top: 30px; background: #2563eb; color: white; border: none;
+        padding: 15px 30px; font-size: 18px; font-weight: bold; border-radius: 8px;
+        cursor: pointer; display: none; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+    }
+    #save-diary-btn:hover { background: #1d4ed8; }
+    #save-diary-btn.perfect {
+        background: #eab308; color: #000; box-shadow: 0 4px 20px rgba(234, 179, 8, 0.5);
+    }
+
+    /* --- GAME SCREEN --- */
+    #game-screen {
+        display: none; flex-direction: column; align-items: center; justify-content: space-between;
+        width: 100%; flex-grow: 1; padding-bottom: 10px;
+    }
+
+    #board-container {
+        display: flex; justify-content: center; align-items: center;
+        flex-grow: 1; overflow: hidden; padding: 10px; width: 100%;
+    }
+    
+    #board { display: flex; flex-direction: column; gap: 6px; }
+    .row { display: flex; gap: 6px; justify-content: center; }
+    
+    .tile {
+        width: 55px; height: 55px; display: flex; justify-content: center; align-items: center;
+        font-size: 32px; font-weight: bold; text-transform: uppercase;
+        border: 2px solid #3a3a3c; border-radius: 4px; user-select: none;
+        transition: transform 0.2s, background-color 0.4s, border-color 0.4s;
+    }
+    
+    @media (max-width: 400px) { .tile { width: 45px; height: 45px; font-size: 26px; } }
+    
+    .tile.filled { border-color: #565758; animation: pop 0.1s; }
+    .tile.correct { background-color: #538d4e; border-color: #538d4e; color: white; }
+    .tile.present { background-color: #b59f3b; border-color: #b59f3b; color: white; }
+    .tile.absent { background-color: #3a3a3c; border-color: #3a3a3c; color: white; }
+    
+    @keyframes pop { 50% { transform: scale(1.1); } }
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20%, 60% { transform: translateX(-5px); }
+        40%, 80% { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.4s; }
+
+    /* Klávesnice */
+    #keyboard { width: 100%; max-width: 500px; padding: 10px; box-sizing: border-box; }
+    .key-row { display: flex; justify-content: center; margin-bottom: 8px; gap: 6px; }
+    .key {
+        background-color: #818384; color: white; font-weight: bold; border-radius: 4px;
+        height: 58px; flex: 1; display: flex; justify-content: center; align-items: center;
+        cursor: pointer; text-transform: uppercase; user-select: none; transition: 0.2s;
+    }
+    .key:active { transform: scale(0.95); }
+    .key.large { flex: 1.5; font-size: 14px; }
+    
+    .key.correct { background-color: #538d4e; }
+    .key.present { background-color: #b59f3b; }
+    .key.absent { background-color: #3a3a3c; }
+
+    /* Upozornění (Toast) */
+    #toast {
+        position: fixed; top: 120px; left: 50%; transform: translateX(-50%);
+        background: #f8fafc; color: #000; padding: 10px 20px; border-radius: 8px;
+        font-weight: bold; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 50;
+    }
+
+    /* Modal */
+    #modal {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.95); display: none; flex-direction: column;
+        justify-content: center; align-items: center; text-align: center; z-index: 100; padding: 20px; box-sizing: border-box;
+    }
+    #modal h2 { font-family: 'Pixelify Sans', sans-serif; font-size: 40px; margin: 0 0 15px; color: #f8fafc; }
+    #modal p { font-size: 18px; line-height: 1.5; color: #ccc; max-width: 400px; margin-bottom: 30px; }
+    .btn {
+        background: #2563eb; color: #fff; border: none; padding: 15px 30px;
+        font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s; margin: 5px;
+    }
+    .btn:hover { background: #1d4ed8; }
+</style>
+</head>
+<body>
+
+<header>
+    <button id="back-btn" onclick="backToMenu()">← Zpět</button>
+    <h1>WORDLE</h1>
+</header>
+
+<!-- ČASOMÍRA PRO BLITZ MÓD -->
+<div id="timer-container">
+    <div id="timer-text">60s</div>
+    <div class="progress-bg">
+        <div id="timer-fill"></div>
+    </div>
+</div>
+
+<div id="toast">Not in word list</div>
+
+<!-- MENU -->
+<div id="menu-screen">
+    <h2 style="font-family: 'Pixelify Sans', sans-serif; font-size: 32px; margin-top: 0; color: #f8fafc;">Vyber si výzvu</h2>
+    
+    <button class="menu-btn" id="btn-classic" onclick="startMode('classic')">
+        CLASSIC MODE
+        <span>5 písmen, 6 pokusů</span>
+    </button>
+    
+    <button class="menu-btn" id="btn-expert" onclick="startMode('expert')">
+        EXPERT MODE
+        <span>6 písmen, 6 pokusů</span>
+    </button>
+    
+    <button class="menu-btn blitz" id="btn-blitz" onclick="startMode('blitz')">
+        BLITZ MODE
+        <span>5 písmen, časomíra 60 vteřin</span>
+    </button>
+
+    <button id="save-diary-btn" onclick="finishGameAndSave()">Zapsat do deníku</button>
+</div>
+
+<!-- HRA -->
+<div id="game-screen">
+    <div id="board-container">
+        <div id="board"></div>
+    </div>
+
+    <div id="keyboard">
+        <div class="key-row">
+            <div class="key" data-key="Q">Q</div><div class="key" data-key="W">W</div><div class="key" data-key="E">E</div><div class="key" data-key="R">R</div><div class="key" data-key="T">T</div><div class="key" data-key="Y">Y</div><div class="key" data-key="U">U</div><div class="key" data-key="I">I</div><div class="key" data-key="O">O</div><div class="key" data-key="P">P</div>
+        </div>
+        <div class="key-row">
+            <div class="key" data-key="A">A</div><div class="key" data-key="S">S</div><div class="key" data-key="D">D</div><div class="key" data-key="F">F</div><div class="key" data-key="G">G</div><div class="key" data-key="H">H</div><div class="key" data-key="J">J</div><div class="key" data-key="K">K</div><div class="key" data-key="L">L</div>
+        </div>
+        <div class="key-row">
+            <div class="key large" data-key="ENTER">ENTER</div>
+            <div class="key" data-key="Z">Z</div><div class="key" data-key="X">X</div><div class="key" data-key="C">C</div><div class="key" data-key="V">V</div><div class="key" data-key="B">B</div><div class="key" data-key="N">N</div><div class="key" data-key="M">M</div>
+            <div class="key large" data-key="BACKSPACE">⌫</div>
+        </div>
+    </div>
+</div>
+
+<div id="modal">
+    <h2 id="modal-title"></h2>
+    <p id="modal-desc"></p>
+    <button class="btn" onclick="backToMenu()">Zpět do menu</button>
+</div>
+
+<script>
+// ==========================================
+    // SEZNAMY TAJNÝCH SLOV (losují se náhodně)
+    // ==========================================
+    const WORDS_5 = ["SMILE", "LAUGH", "STARS", "TRUST", "TRAIL", "NIGHT", "DREAM"];
+    const WORDS_6 = ["TRAVEL", "MEMORY", "ALWAYS", "GOLDEN", "SUNSET", "LAUGHT"];
+    const WORDS_BLITZ = ["CHAOS", "SHARE", "PEACE", "BONDS", "CARES", "SWEET"];
+    // ==========================================
+
+    let TARGET_WORD = ""; 
+    const ROWS = 6;
+    let COLS = 5;
+    
+    let currentRow = 0;
+    let currentCol = 0;
+    let grid = [];
+    let gameOver = true;
+    let currentMode = "";
+    let isChecking = false;
+    
+    let timeLeft = 60;
+    let timerInterval = null;
+
+    // Paměť vyhraných režimů
+    let modesDone = {
+        classic: localStorage.getItem('wordle_classic_done') === 'true',
+        expert: localStorage.getItem('wordle_expert_done') === 'true',
+        blitz: localStorage.getItem('wordle_blitz_done') === 'true'
+    };
+
+    function updateMenuUI() {
+        let completedCount = 0;
+        
+        ['classic', 'expert', 'blitz'].forEach(mode => {
+            let btn = document.getElementById(`btn-${mode}`);
+            if (modesDone[mode]) {
+                btn.classList.add("done");
+                btn.disabled = true;
+                btn.innerHTML = `${mode.toUpperCase()} MODE ✅<span>Splněno</span>`;
+                completedCount++;
+            }
+        });
+
+        const saveBtn = document.getElementById("save-diary-btn");
+        if (completedCount > 0) {
+            saveBtn.style.display = "block";
+            if (completedCount === 3) {
+                saveBtn.innerText = "🏆 Získat achievement a odejít";
+                saveBtn.classList.add("perfect");
+            } else {
+                saveBtn.innerText = "Zapsat splnění do deníku";
+                saveBtn.classList.remove("perfect");
+            }
+        }
+    }
+
+    // Inicializace menu hned po startu
+    updateMenuUI();
+
+    function startMode(mode) {
+        if (modesDone[mode]) return;
+        currentMode = mode;
+        
+        // Náhodný výběr slova ze seznamu pro daný režim
+        if (mode === "expert") { 
+            COLS = 6; 
+            TARGET_WORD = WORDS_6[Math.floor(Math.random() * WORDS_6.length)].toUpperCase(); 
+        } else if (mode === "blitz") { 
+            COLS = 5; 
+            TARGET_WORD = WORDS_BLITZ[Math.floor(Math.random() * WORDS_BLITZ.length)].toUpperCase(); 
+        } else { 
+            COLS = 5; 
+            TARGET_WORD = WORDS_5[Math.floor(Math.random() * WORDS_5.length)].toUpperCase(); 
+        }
+
+        document.getElementById("menu-screen").style.display = "none";
+        document.getElementById("game-screen").style.display = "flex";
+        document.getElementById("back-btn").style.display = "block";
+        
+        resetGameState();
+        initBoard();
+        gameOver = false;
+        
+        if (mode === "blitz") {
+            document.getElementById("timer-container").style.display = "flex";
+            startTimer();
+        } else {
+            document.getElementById("timer-container").style.display = "none";
+        }
+    }
+
+    function backToMenu() {
+        document.getElementById("game-screen").style.display = "none";
+        document.getElementById("modal").style.display = "none";
+        document.getElementById("menu-screen").style.display = "flex";
+        document.getElementById("back-btn").style.display = "none";
+        document.getElementById("timer-container").style.display = "none";
+        
+        clearInterval(timerInterval);
+        gameOver = true;
+        updateMenuUI();
+    }
+
+    function resetGameState() {
+        currentRow = 0;
+        currentCol = 0;
+        isChecking = false;
+        document.querySelectorAll('.key').forEach(k => {
+            k.classList.remove('correct', 'present', 'absent');
+        });
+    }
+
+    function initBoard() {
+        const board = document.getElementById("board");
+        board.innerHTML = "";
+        grid = Array(ROWS).fill().map(() => Array(COLS).fill(''));
+        
+        for (let r = 0; r < ROWS; r++) {
+            let rowDiv = document.createElement("div");
+            rowDiv.className = "row";
+            for (let c = 0; c < COLS; c++) {
+                let tile = document.createElement("div");
+                tile.className = "tile";
+                tile.id = `tile-${r}-${c}`;
+                rowDiv.appendChild(tile);
+            }
+            board.appendChild(rowDiv);
+        }
+    }
+
+    function startTimer() {
+        timeLeft = 60;
+        document.getElementById("timer-text").innerText = timeLeft + "s";
+        document.getElementById("timer-fill").style.width = "100%";
+        document.getElementById("timer-fill").style.backgroundColor = "#ef4444";
+        
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if(gameOver) return clearInterval(timerInterval);
+            timeLeft--;
+            
+            // Aktualizace textu a šířky
+            document.getElementById("timer-text").innerText = timeLeft + "s";
+            let percentage = (timeLeft / 60) * 100;
+            document.getElementById("timer-fill").style.width = percentage + "%";
+            
+            // Změna barvy když dochází čas
+            if (timeLeft <= 10) {
+                document.getElementById("timer-fill").style.backgroundColor = "#7f1d1d";
+                document.getElementById("timer-text").style.color = "#b91c1c";
+            } else {
+                document.getElementById("timer-text").style.color = "#ef4444";
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                document.getElementById("timer-fill").style.width = "0%";
+                gameOver = true;
+                showModal(false, true); 
+            }
+        }, 1000);
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.innerText = msg;
+        toast.style.opacity = 1;
+        setTimeout(() => toast.style.opacity = 0, 1500);
+    }
+
+    async function isValidEnglishWord(word) {
+        try {
+            let res = await fetch(`https://api.datamuse.com/words?sp=${word}&max=1`);
+            let data = await res.json();
+            if (data.length > 0 && data[0].word.toUpperCase() === word.toUpperCase()) return true;
+            return false;
+        } catch(e) { return true; }
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if (gameOver || isChecking) return;
+        if (e.key === "Enter") handleEnter();
+        else if (e.key === "Backspace") handleBackspace();
+        else if (e.key.match(/^[a-zA-Z]$/) && e.key.length === 1) handleLetter(e.key.toUpperCase());
+    });
+
+    document.querySelectorAll(".key").forEach(key => {
+        key.addEventListener("click", (e) => {
+            if (gameOver || isChecking) return;
+            const k = e.currentTarget.dataset.key;
+            if (k === "ENTER") handleEnter();
+            else if (k === "BACKSPACE") handleBackspace();
+            else handleLetter(k);
+        });
+    });
+
+    function handleLetter(letter) {
+        if (currentCol < COLS) {
+            grid[currentRow][currentCol] = letter;
+            let tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+            tile.innerText = letter;
+            tile.classList.add("filled");
+            currentCol++;
+        }
+    }
+
+    function handleBackspace() {
+        if (currentCol > 0) {
+            currentCol--;
+            grid[currentRow][currentCol] = '';
+            let tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+            tile.innerText = '';
+            tile.classList.remove("filled");
+        }
+    }
+
+    async function handleEnter() {
+        let rowDiv = document.getElementById(`tile-${currentRow}-0`).parentElement;
+        if (currentCol !== COLS) {
+            rowDiv.classList.add("shake");
+            setTimeout(() => rowDiv.classList.remove("shake"), 400);
+            return;
+        }
+
+        let guess = grid[currentRow].join("");
+        isChecking = true;
+        
+        let valid = await isValidEnglishWord(guess);
+        if (!valid && guess !== TARGET_WORD) {
+            showToast("Not in word list");
+            rowDiv.classList.add("shake");
+            setTimeout(() => rowDiv.classList.remove("shake"), 400);
+            isChecking = false;
+            return;
+        }
+        
+        isChecking = false;
+        checkWin(guess);
+    }
+
+    function checkWin(guess) {
+        let targetArr = TARGET_WORD.split("");
+        let guessArr = guess.split("");
+        let rowTiles = document.getElementById(`tile-${currentRow}-0`).parentElement.children;
+        let colors = Array(COLS).fill("absent");
+
+        for (let i = 0; i < COLS; i++) {
+            if (guessArr[i] === targetArr[i]) {
+                colors[i] = "correct";
+                targetArr[i] = null; 
+            }
+        }
+        for (let i = 0; i < COLS; i++) {
+            if (colors[i] === "correct") continue;
+            let index = targetArr.indexOf(guessArr[i]);
+            if (index !== -1) {
+                colors[i] = "present";
+                targetArr[index] = null; 
+            }
+        }
+
+        for (let i = 0; i < COLS; i++) {
+            setTimeout(() => {
+                rowTiles[i].classList.add(colors[i]);
+                updateKeyboard(guessArr[i], colors[i]);
+            }, i * 200);
+        }
+
+        setTimeout(() => {
+            if (guess === TARGET_WORD) {
+                gameOver = true;
+                
+                // Uložení výhry do lokální paměti pro daný režim
+                modesDone[currentMode] = true;
+                localStorage.setItem(`wordle_${currentMode}_done`, 'true');
+                
+                showModal(true, false);
+            } else {
+                currentRow++;
+                currentCol = 0;
+                if (currentRow === ROWS) {
+                    gameOver = true;
+                    showModal(false, false);
+                }
+            }
+        }, COLS * 200 + 300);
+    }
+
+    function updateKeyboard(letter, colorClass) {
+        const key = document.querySelector(`.key[data-key='${letter}']`);
+        if (!key) return;
+        if (colorClass === "correct") {
+            key.classList.remove("present", "absent");
+            key.classList.add("correct");
+        } else if (colorClass === "present" && !key.classList.contains("correct")) {
+            key.classList.remove("absent");
+            key.classList.add("present");
+        } else if (colorClass === "absent" && !key.classList.contains("correct") && !key.classList.contains("present")) {
+            key.classList.add("absent");
+        }
+    }
+
+    function showModal(isWin, isTimeout) {
+        const modal = document.getElementById("modal");
+        const title = document.getElementById("modal-title");
+        const desc = document.getElementById("modal-desc");
+        modal.style.display = "flex";
+        
+        if (isWin) {
+            title.innerText = "Dobrá práce 🏆";
+            title.style.color = "#22c55e";
+            desc.innerText = `Slovo "${TARGET_WORD}" uhodnuto`;
+        } else {
+            title.innerText = "GAME OVER";
+            title.style.color = "#ef4444";
+            if (isTimeout) {
+                desc.innerText = `Vypršel ti čas, slovo bylo "${TARGET_WORD}". Každopádně nevadii, můžeš to zkusit znovu.`;
+            } else {
+                desc.innerText = `Došly ti pokusy, slovo bylo "${TARGET_WORD}". Každopádně nevadii, můžeš to zkusit znovu.`;
+            }
+        }
+    }
+
+    function finishGameAndSave() {
+        if (modesDone.classic && modesDone.expert && modesDone.blitz) {
+            window.parent.postMessage({ type: 'wordle_secret_win' }, '*');
+        } else {
+            window.parent.postMessage({ type: 'wordle_win' }, '*');
+        }
+        window.parent.postMessage({ type: 'wordle_close' }, '*');
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Výlet – Filipíny</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--fg:#0f172a;--mut:#64748b;--card:#f1f5f9;--line:#e2e8f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111c2e;--fg:#e8eef7;--mut:#94a3b8;--card:#1b2a42;--line:#2a3b57}}
+:root[data-theme="dark"]{--bg:#111c2e;--fg:#e8eef7;--mut:#94a3b8;--card:#1b2a42;--line:#2a3b57}
+html,body{margin:0;height:100%;font-family:'Roboto',system-ui,sans-serif;background:#0b4f6c;color:var(--fg);overflow:hidden}
+body{display:flex}
+#map{flex:1;position:relative;background:radial-gradient(circle at 35% 40%,#37c6e0,#1593b8 55%,#0b6a8f);touch-action:none;min-width:0}
+#svg{width:100%;height:100%;display:block;cursor:grab}#svg:active{cursor:grabbing}
+#ctl{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px}
+#ctl button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.92);font-size:18px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#ctl button:hover{background:#fff}
+#compass{position:absolute;right:14px;bottom:14px;width:54px;opacity:.85;pointer-events:none}
+#tip{position:fixed;pointer-events:none;background:rgba(15,23,42,.92);color:#fff;padding:4px 9px;border-radius:6px;font-size:12px;display:none;z-index:5;white-space:nowrap}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;transition:.35s;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:90vw;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+.pin{transition:transform .15s;transform-box:fill-box;transform-origin:center;cursor:pointer}.pin:hover{transform:scale(1.25)}
+.ring{display:none;fill:none;stroke:#fff;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:pulse 1.2s ease-out infinite}
+.sel .ring{display:block}
+@keyframes pulse{from{transform:scale(.8);opacity:1}to{transform:scale(1.7);opacity:0}}
+.rt{fill:none;stroke:#ef4444;stroke-width:3;stroke-dasharray:4 9;stroke-linecap:round;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-26}}
+#panel{width:360px;background:var(--bg);display:flex;flex-direction:column;box-shadow:-6px 0 18px rgba(0,0,0,.2);z-index:2}
+header{background:linear-gradient(135deg,#0ea5e9,#14b8a6);color:#fff;padding:16px 18px}
+h1{margin:0;font:700 24px 'Pixelify Sans',monospace;letter-spacing:1px}
+header p{margin:2px 0 10px;font-size:13px;opacity:.9}
+.prog{height:7px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#fde047;transition:width .4s}
+header small{font-size:12px;opacity:.95}
+#chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 4px}
+.chip{border:2px solid var(--c);background:transparent;color:var(--fg);border-radius:16px;padding:4px 10px;font-size:12px;cursor:pointer}
+.chip.on{background:var(--c);color:#fff}
+main{flex:1;overflow-y:auto;padding:10px 14px}
+#card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;font-size:14px;line-height:1.45;animation:fi .3s}
+#card h2{margin:0 0 4px;font-size:18px}.badge{display:inline-block;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-bottom:8px}
+.tp{color:var(--mut);font-size:13px;margin:8px 0 10px}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h3{margin:4px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+#stats{font-size:13px;color:var(--mut);margin-bottom:8px}
+.it{display:flex;align-items:center;gap:8px;background:var(--card);border-left:4px solid #0ea5e9;border-radius:6px;padding:8px 10px;margin-bottom:6px;font-size:14px;animation:fi .3s}
+.it b{flex:1;cursor:pointer}.it button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:14px;padding:2px 4px}.it .x{color:#ef4444}
+footer{padding:12px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.b{border:0;border-radius:9px;padding:11px;font-weight:700;font-size:13px;text-transform:uppercase;cursor:pointer;color:#fff;background:#3b82f6}
+.b:hover:not(:disabled){filter:brightness(1.1)}.b:disabled{background:var(--line);color:var(--mut);cursor:not-allowed}
+.b.g{background:#22c55e;display:none}.b.add{width:100%}.b.rm{background:#ef4444;width:100%}
+#back{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;border:0;border-radius:20px;padding:9px 18px;background:rgba(255,255,255,.95);color:#0f172a;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);animation:fi .3s}
+.th img,#sc .bg img{width:100%;height:100%;object-fit:cover;display:block}#sc .bg img{animation:kb 26s ease-in-out infinite alternate}
+.ph{margin:-4px 0 8px;font-size:12px}.ph a{color:#0ea5e9;cursor:pointer}
+#sc .bk{left:16px;right:auto;width:auto;border-radius:22px;padding:0 18px;font-weight:700}
+.row{display:flex;gap:8px;margin-top:10px}.row .b{flex:1;width:auto}.b.gr{background:#64748b}
+#pp{position:fixed;inset:0;z-index:7;background:rgba(2,6,23,.6);display:none;align-items:center;justify-content:center;padding:12px}#pp.on{display:flex}
+.pb{background:var(--bg);color:var(--fg);border-radius:16px;width:100%;max-width:720px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.pb header{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#8b5cf6,#0ea5e9)}.cl2{border:0;background:rgba(255,255,255,.9);border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:15px}
+.po{padding:4px 16px 10px;border-bottom:1px solid var(--line);max-height:34vh;overflow-y:auto}.po h5{margin:8px 0 4px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}.po .chip{margin:0 4px 4px 0}
+#pr{flex:1;overflow-y:auto;padding:12px 16px}
+.dy{display:flex;gap:12px;margin-bottom:12px;font-size:14px;line-height:1.45}.dn{flex:none;width:34px;height:34px;border-radius:50%;background:#0ea5e9;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}.dy h4{margin:2px 0 4px;font-size:15px}
+.pf{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}.pf .b{flex:1}
+#nt{opacity:0;transition:opacity 1.2s;pointer-events:none}.night #nt{opacity:.55}
+#lights{opacity:0;transition:opacity 1.2s;pointer-events:none}.night #lights{opacity:1}
+#map.night{background:radial-gradient(circle at 35% 40%,#1f6f9c,#0d3b66 55%,#071d3a)}
+#clouds,#cl,#city{pointer-events:none}#cl text{font-size:9px;font-weight:700;fill:#7c2d12;paint-order:stroke;stroke:#fff;stroke-width:2.5px;text-anchor:middle}
+#shoal path{animation:br 5s ease-in-out infinite alternate}@keyframes br{from{stroke-opacity:.18}to{stroke-opacity:.55}}
+.tw{opacity:0;animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.9}}
+.sm{fill:#e5e7eb;opacity:0;transform-box:fill-box;transform-origin:center;animation:sm 4s ease-out infinite}@keyframes sm{from{opacity:.75;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(5px,-20px) scale(2.4)}}
+.th{height:150px;border-radius:10px;overflow:hidden;margin-bottom:10px}.th svg{width:100%;height:100%;display:block}
+/* --- SCÉNA A ANIMACE --- */
+#sc {
+    position: fixed; inset: 0; z-index: 8; background: #000;
+    clip-path: circle(0% at var(--x,50%) var(--y,50%));
+    transition: clip-path 1s cubic-bezier(.7,0,.3,1), opacity 0.3s;
+    pointer-events: none; will-change: clip-path;
+    opacity: 0; visibility: hidden;
+}
+#sc.on {
+    clip-path: circle(150% at var(--x,50%) var(--y,50%));
+    pointer-events: auto; opacity: 1; visibility: visible;
+}
+#sc .bg { position: absolute; inset: 0; overflow: hidden; }
+#sc .bg svg { width: 100%; height: 100%; animation: kb 26s ease-in-out infinite alternate; }
+@keyframes kb { to { transform: scale(1.12); } }
+#sc .st{position:absolute;left:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:480px;background:rgba(15,23,42,.74);backdrop-filter:blur(10px);color:#fff;border-radius:16px;padding:18px;line-height:1.5;font-size:15px;animation:fi .9s .6s both}
+#sc h2{margin:2px 0 6px;font-size:26px}#sc .tp{color:#cbd5e1}
+#sc .cl{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top,0px));width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.9);font-size:18px;cursor:pointer}
+@media (max-width:768px){#sc .st{left:12px;right:12px;max-width:none;font-size:14px}}
+@media (max-width:768px){body{flex-direction:column}#panel{width:100%;height:46%;order:2}header{padding:10px 14px}header p{display:none}h1{font-size:20px}#ctl button{width:34px;height:34px}}
+
+/* --- ANIMACE PRO SKUTEČNÉ FOTKY --- */
+#sc .view-container { position: absolute; inset: 0; transition: transform 0.7s cubic-bezier(.7,0,.3,1); }
+#sc .scene-view { position: absolute; inset: 0; overflow: hidden; }
+#sc .photo-view { position: absolute; top: 100%; left: 0; width: 100%; height: 100%; background: #000; }
+#sc.show-photo .view-container { transform: translateY(-100%); }
+
+.slide-down-btn {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85); color: #f8fafc; border: 2px solid #38bdf8;
+    border-radius: 20px; padding: 10px 24px; cursor: pointer; z-index: 10;
+    font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: bold;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5); animation: bounceDown 2s infinite;
+}
+.slide-down-btn:hover { background: #38bdf8; color: #000; }
+
+.slide-up-btn {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85); color: #facc15; border: 2px solid #eab308;
+    border-radius: 20px; padding: 10px 24px; cursor: pointer; z-index: 10;
+    font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: bold;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: 0.2s;
+}
+.slide-up-btn:hover { background: #facc15; color: #000; }
+
+@keyframes bounceDown { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 8px); } }
+
+/* --- OVERLAY PRO SKUTEČNÉ FOTKY --- */
+#photo-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: #000; z-index: 9999999;
+    transform: translateY(-100%);
+    transition: transform 0.6s cubic-bezier(0.7, 0, 0.3, 1);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+}
+#photo-overlay.active { transform: translateY(0); }
+#photo-overlay img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+.close-photo-btn {
+    position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85); color: #facc15; border: 2px solid #eab308;
+    border-radius: 20px; padding: 12px 28px; cursor: pointer; z-index: 10;
+    font-family: 'Pixelify Sans', sans-serif; font-size: 18px; font-weight: bold;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: 0.2s;
+}
+.close-photo-btn:hover { background: #facc15; color: #000; transform: translateX(-50%) scale(1.05); }
+@keyframes bounceDown { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 8px); } }
+</style>
+</head>
+<body>
+<div id="map">
+<svg id="svg" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#04384d" flood-opacity=".45"/></filter>
+<pattern id="wv" width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16q16-10 32 0t32 0" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/><animateTransform attributeName="patternTransform" type="translate" from="0 0" to="64 0" dur="14s" repeatCount="indefinite"/></pattern>
+</defs>
+<rect x="-3000" y="-3000" width="7000" height="7000" fill="url(#wv)"/>
+<g id="fauna"></g><g id="seas"></g><g id="shoal"></g><g id="land" filter="url(#sh)"></g><g id="reg"></g><g id="city"></g><g id="cl"></g><g id="smoke"></g><rect id="nt" x="-3000" y="-3000" width="7000" height="7000" fill="#0b1b4d" style="mix-blend-mode:multiply"/><g id="lights"></g><g id="clouds"></g><g id="route"></g><g id="pins"></g>
+</svg>
+<div id="ctl"><button onclick="zoom(.6)" title="Přiblížit">+</button><button onclick="zoom(1.6)" title="Oddálit">−</button><button onclick="fit()" title="Celé Filipíny">⌂</button><button onclick="surprise()" title="Náhodně">🎲</button><button onclick="night()" title="Den / noc">🌙</button></div>
+<svg id="compass" viewBox="-30 -30 60 60"><circle r="26" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="2"/><path d="M0-22L6 0 0 22-6 0Z" fill="#fff" opacity=".9"/><path d="M0-22L6 0-6 0Z" fill="#ef4444"/><text y="-30" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">N</text></svg>
+<button id="back" onclick="fit()">← Celá mapa</button><div id="tip"></div>
+</div>
+<aside id="panel">
+<header><h1>Výlet do Filipín</h1><p>Filipíny · 7 641 ostrovů k objevování</p><div class="prog"><i id="pb"></i></div><small id="pt"></small></header>
+<div id="chips"></div>
+<main><div id="card"></div><h3>Můj itinerář</h3><div id="stats"></div><div id="list"></div></main>
+<footer><button class="b" style="background:#8b5cf6" onclick="openPlan()">🗓 Plánovač výletů</button><button class="b" id="bf" disabled onclick="fitRoute()">Zobrazit celou trasu</button><button class="b g" id="bs" onclick="save()">Potvrdit itinerář ✓</button></footer>
+</aside>
+<div id="pp"></div><div id="sc"></div><div id="toast"></div>
+<div id="photo-overlay">
+    <img id="real-photo-img" src="" alt="Skutečná fotka">
+    <button class="close-photo-btn" onclick="closePhoto()">⬆ Zpět do plánovače</button>
+</div>
+<script>
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',W=848,H=1344;
+const REAL_PHOTOS = {
+    0: 'elnido.jpg',       // 0 je El Nido
+    1: 'coron.jpg',        // 1 je Coron
+    2: 'podzemni_reka.jpg',// 2 je Podzemní řeka
+    3: 'boracay.jpg',      // 3 je Boracay
+    4: 'siargao.jpg',      // 4 je Siargao
+    5: 'cokoladove_kopce.jpg',
+    7: 'panglao.jpg',
+    8: 'moalboal.jpg',
+    9: 'kawasan_falls.jpg',
+    10: 'oslob.jpg',
+    11: 'malapascua.jpg',
+    12: 'banaue.jpg',       // 12 jsou Rýžové terasy Banaue
+    13: 'sagada.jpg',
+    15: 'manilla.jpg',
+    16: 'taal.jpg',
+    17: 'mayon.jpg',
+    19: 'pagudpud.jpg',
+    20: 'pinatubo.jpg',
+    21: 'camiguin.jpg',
+    22: 'ostrov_apo.jpg',
+    24: 'hora_apo.jpg',
+    27: 'tubbataha.jpg',
+    28: 'batanes.jpg'
+
+    // Přidej si další podle čísel v hlavním poli 'D'
+};
+
+function showRealPhoto(i) {
+    if (!REAL_PHOTOS[i]) return;
+    const overlay = document.getElementById('photo-overlay');
+    document.getElementById('real-photo-img').src = REAL_PHOTOS[i];
+    overlay.style.transform = 'translateY(0)';
+}
+function closePhoto() {
+    document.getElementById('photo-overlay').style.transform = 'translateY(-100%)';
+}
+const X=g=>(g-116.4)*80,Y=t=>(21.2-t)*80;
+const CAT={beach:['🏖️','#f59e0b','Pláže'],dive:['🤿','#0ea5e9','Potápění'],nature:['🌋','#16a34a','Příroda'],culture:['🏛️','#a855f7','Kultura'],adv:['🧗','#ef4444','Dobrodružství'],secret:['💎','#eab308','Achievement']};
+// [jméno, lng, lat, kategorie, popis, tip]
+const D=[
+['El Nido',119.40,11.18,'beach','Populární turistická oblast a pobřežní město na severu ostrova Palawan, vápencové útesy, tyrkysové laguny a dlouhé pláže','Tip: Největšími lákadly jsou plavby po okolních ostrůvcích (Tour A a C).'],
+['Coron',120.2,12.0,'dive','Proslulé křišťálově čistá jezera, vápencové útesy a potápění k vrakům japonských válečných lodí z 2. světové války','Tip: Vraky se nacházejí už od 6 m pod hladinou, není třeba vybavení'],
+['Podzemní řeka',118.72,10.17,'nature','8,2 km dlouhá splavná podzemní řeka protékající vápencovou krasoovu jeskyní','Tip: Je vhodné řešit vstupní lístek alespoň měsíc předem'],
+['Boracay',121.93,11.97,'beach','Proslulé bělostné pláže, tyrkysové moře a bohatý noční život','Tip: Pro nejlepší výhled na západ slunce se doporučuje zkusit si tradiční filipínskou plachetnici paraw'],
+['Siargao',126.05,9.85,'adv','Ostrov svým tvarem připomínající kapku, surfařská metropole země, možnost půjčení vodního skútru','Tip: Nejlepší vlny jsou na podzim, laguny stojí za to celoročně.'],
+['Čokoládové kopce',124.14,9.83,'nature','Více než 1200 symetrických vápencových kuželů, které v období sucha "mají" připomínat čokoládové pralinky','Tip: Obdobím sucha se považje čas od února do května'],
+['Nártouni na Boholu',123.95,9.69,'nature','Jedni z nejmenších primátů na světě, s jako fakt velkýma a strašidelnýma očima :D','Tip: V rezervaci se musí chodit potichu a fotit bez blesku'],
+['Panglao',123.77,9.58,'beach','Turistická destinace pro své krásné pláže a bohatý podmořský život -- vidět delfíny zde není vzácnost','Tip: Na delfíny se má vyplouvat co nejříve, ideálně před 6 ranní hodinou'],
+['Moalboal',123.48,10.0,'dive','Celosvětově proslulé potápěcí a šnorchlovací centrum Filipín, především díky typickým hejnům sardinek','Tip: Není třeba žádné vybavení, podmořský život tu začíná hned u břehu'],
+['Vodopády Kawasan',123.42,9.78,'adv','Tříurovňové káskádové vodopády, proslulé pro canyoning a koupání','Tip: Trasa s průvodcem zabere asi 4 hodiny, je vhodné vyrazit hned zrána.'],
+['Oslob',123.42,9.5,'dive','Celoroční možnost šnorchlování s žraloky obrovskými, hezké výlety k vodopádům Tumalog','Tip: Žraloci se krmí blízko břehu, a prý se vyplatí na ně nešahat 😀'],
+['Malapascua',124.12,11.33,'dive','Další malý ostrov proslulý pro výskyt a pozorvání vzácných žraloků liščích','Tip: Pro pozorování žraloků je třeba přivstat si a být tam kolem 5:00'],
+['Banaue a Batad',121.06,16.92,'culture','Horské město v provincii Ifugao proslulé pro své starobylé, více než 2000 let staré ksakádovité rýžovité terasy','Tip: Velmi doporučovaný výlet je do nedaleké horské vesnice Batad'],
+['Sagada',120.9,17.08,'adv','Malá horská vesnička v mlze, která je známá i zvláštní tradicí zavěšování rakví na skalách','Tip: Je tu chladno, takže se sem hodí mít sebou teplejší oblečení. Vyplatí se taky nevynechat jeskyně Sumaguing.'],
+['Vigan',120.39,17.57,'culture','To je to koloniální město, víc dodávat není třeba','Tip: Vypadá to prostě jak nějaký random španělský město'],
+['Manila',120.97,14.59,'culture','Hlavní město Filipín, hospodářské, politické i kulturní centrum celého státu.','Tip: Přesuny nutno brát s velkou rezervou, prakticky nefungující doprava'],
+['Sopka Taal',120.99,14.0,'nature','Jedna z nejmenších sopek světa, co v sobě ukrývá další jezero a ostrov.','Tip: Nejlepší výhled na sopku má být z bezpečné vzdálenosti z městečka Tagaytay.'],
+['Mayon',123.69,13.26,'nature','Sopka ve tvaru dokonalého kuželu, já si nemůžu pomoct, ale to vypadá jako fakt impozantně','Tip: Často skrytá v mlze, je vhodné zjistit si dopředu počasí'],
+['Donsol',123.65,12.95,'dive','Druhá varianta na velrybí žraloky, narozdíl od Oslobu je tu nikdo nekrmí nebo co, tak to má být přirozenější.','Tip: Žádnej tip asi nemám, sezóna je od května do prosince'],
+['Pagudpud',120.8,18.52,'beach','Méně lidmi frekventované bílé pláže vysoko na severu ostrova Luzon','Tip: Velmi známé pro svou obří větrnou farmu "Bangui Windmills"'],
+['Mount Pinatubo',120.35,15.13,'adv','To je tak strašně hezký místo <3 Aktivní stratovulkán nacházející se v pohoří Zambales na Luzonu ','Tip: Doporučuje se značný kus cesty si usnadnit s průvodcem v tereních jeepech, zbytek se dá hezky dojít pěšky'],
+['Camiguin',124.72,9.18,'nature','Malá ostrovní provincie na severu Filipín napěchovaná hned 7 sopkami, vodopády a horkými prameny.','Tip: Nejlepší zážitek na Camiguin je půjčit si skútr a celý ostrov objet po povřežní silnici (okruh má jen asi 64 km)'],
+['Apo Island',123.27,9.08,'dive','Malý sopečný ostrov, proslulý bohatými korálovými útesy a hojným výskytem mořských želv','Tip: Jedná se o výlet na celý den, přesun lodí z města Dumaguete'],
+['Siquijor',123.55,9.2,'culture','Ostrov známý především svou tajuplnou pověstí o čarodějnictví, lidovém léčení a šamanismu','Tip: Nachází se zde také více než 400 let starý strom Balete'],
+['Mount Apo',125.27,6.99,'adv','Nejvyšší hora Filipín (skoro 3000 m) a zároveň neaktivní stratovulkán na jihu ostrova Mindanao','Tip: Výšlap nahoru se dá, ale technicky i fyzicky náročný, délka samotného treku odpovída 2-3 dní, vyžadována povinná registrace i místního průvodce'],
+['Hinatuan',126.15,8.4,'nature','Pobřežní obec na  ostrově Mindanao, proslulá především přírodní atrakcí Enchanted River s průzračně modrou hlubokou vodou.','Tip: Koupání je teď povolené už jen ve vyhrazených úsecích'],
+['Cagayan de Oro',124.65,8.4,'adv','Známé jako "město zlatého přátelství", oblíbená destinace pro divoký rafting na řece Cagayan','Tip: Rafting zde je celkem adrenalinový zážitek, takže bych s tím možná byl opatrnej 😀'],
+['Tubbataha',119.9,8.9,'dive','Obří a chráněný korálový útes uprostřed moře, plný žraloků a mant obrovských','Tip: Dostat se tam dá jen během pár jarních měsíců na lodi'],
+['Batanes',121.97,20.45,'secret','Nejsevernější a nejmenší ostrovní provincie Filipín, totálně hezký místo připomínající přírodu Nového Zélandu, zelené útesy, mírnjěší podnebí','']
+];
+const SEC=D.length-1,TOT=SEC;
+// ostrovy: [barva, polygony (lng,lat)]
+const LUZ='#8fd67f',MIM='#4fd1b0',VIS='#ffd166',MIN='#ff9e7d';
+const ISL=[
+[LUZ,"120.6,18.5 120.9,18.65 121.5,18.4 122.2,18.55 122.4,17.3 122.2,16.3 121.6,15.8 121.6,15.0 121.7,14.7 122.0,14.4 122.9,14.2 123.6,14.1 124.2,13.9 124.3,13.5 124.0,13.0 124.1,12.6 123.7,12.8 123.4,13.1 123.0,13.55 122.75,13.8 122.6,13.3 122.2,13.6 121.8,13.85 121.5,13.95 121.0,13.8 120.6,13.75 120.65,14.1 120.85,14.35 120.95,14.55 120.8,14.8 120.55,14.75 120.45,14.45 120.3,14.7 120.2,14.95 119.95,15.4 119.9,15.9 120.2,16.15 120.45,16.1 120.4,16.35 120.3,16.7 120.4,17.5 120.45,18.2"],
+[LUZ,"124.1,14.1 124.4,13.9 124.3,13.6 124.0,13.65 123.95,13.9"],
+[MIM,"120.8,13.5 121.3,13.45 121.5,13.0 121.3,12.4 121.0,12.2 120.7,12.3 120.5,12.7 120.3,13.1 120.5,13.45"],
+[MIM,"119.55,11.35 119.45,10.9 119.2,10.5 118.95,10.1 118.78,9.7 118.5,9.2 118.0,8.7 117.35,8.3 117.2,8.4 117.7,9.0 118.2,9.6 118.6,10.1 118.85,10.6 119.15,11.0 119.25,11.35"],
+[MIM,"119.9,12.05 120.2,12.15 120.3,11.9 120.1,11.75 119.9,11.85"],
+[VIS,"121.9,11.9 122.5,11.95 123.1,11.7 123.15,11.2 122.8,10.85 122.6,10.45 122.1,10.4 121.9,10.7 122.0,11.4"],
+[VIS,"122.95,10.95 123.5,10.9 123.35,10.3 123.35,9.6 123.2,9.05 122.9,9.2 122.5,9.8 122.5,10.4 122.7,10.8"],
+[VIS,"124.05,11.25 124.0,10.7 123.95,10.2 123.7,9.65 123.5,9.45 123.3,9.5 123.35,9.95 123.55,10.4 123.75,10.85 123.9,11.3"],
+[VIS,"123.85,9.65 124.1,10.15 124.5,10.1 124.6,9.8 124.4,9.6 124.0,9.55"],
+[VIS,"124.35,11.55 124.95,11.5 125.05,11.0 125.2,10.5 125.15,10.0 124.95,9.95 124.75,10.3 124.55,10.7 124.3,11.1"],
+[VIS,"124.3,12.2 124.9,12.55 125.5,12.55 125.75,12.0 125.6,11.3 125.25,11.1 125.0,11.55 124.5,11.75"],
+[VIS,"123.2,12.6 123.8,12.65 124.1,12.2 123.7,11.9 123.3,12.0"],
+[MIN,"122.05,6.95 122.4,7.5 122.9,8.1 123.4,8.7 123.9,8.6 124.2,8.25 124.65,8.5 125.0,8.7 125.45,9.0 125.55,9.6 125.8,9.5 126.15,8.9 126.35,8.2 126.55,7.6 126.55,6.9 126.3,6.4 126.05,6.35 125.8,6.75 125.6,7.1 125.45,6.6 125.45,5.9 125.3,5.65 125.1,6.0 124.7,6.25 124.2,6.55 124.05,6.95 124.0,7.3 123.7,7.65 123.4,7.75 123.0,7.4 122.7,7.1 122.35,6.9"],
+[VIS,"126.0,10.1 126.2,9.95 126.15,9.7 125.95,9.6 125.9,9.85"]
+];
+// malé ostrovy: [barva, lng, lat, r]
+const CIR=[[MIM,121.95,13.4,5],[MIM,121.92,11.97,5],[MIM,122.3,12.5,5],[MIM,117.0,7.9,4],[LUZ,122.0,14.85,5],[VIS,123.55,9.2,5],[VIS,123.27,9.08,3],[VIS,124.72,9.18,5],[VIS,124.12,11.33,3],[VIS,123.7,11.2,4],[VIS,124.3,10.65,4],[VIS,125.6,10.2,6],[MIN,122.0,6.55,8],[MIN,121.0,6.0,6],[MIN,120.7,5.7,4],[MIN,119.9,5.0,5],[MIM,119.9,8.9,3],[LUZ,121.95,20.45,5],[LUZ,121.85,20.33,3],[LUZ,121.8,20.75,5],[LUZ,121.9,19.5,4],[LUZ,121.45,19.3,4]];
+const pts=s=>s.split(' ').map(q=>{const[a,b]=q.split(',');return X(+a).toFixed(1)+','+Y(+b).toFixed(1)}).join(' ');
+const smooth=s=>{const P=s.split(' ').map(q=>q.split(',').map(Number)),n=P.length;let d='M'+P[0];for(let i=0;i<n;i++){const a=P[(i-1+n)%n],b=P[i],c=P[(i+1)%n],e=P[(i+2)%n];d+=`C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c}`}return d+'Z'};
+const el=(t,a,p)=>{if(t=='polygon'){t='path';a.d=smooth(a.points);delete a.points}const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||document.body).appendChild(e);return e};
+// kresba ostrovů
+ISL.forEach(([c,p])=>{el('polygon',{points:pts(p),fill:'#aef0f7','fill-opacity':.45,stroke:'#aef0f7','stroke-opacity':.35,'stroke-width':14,'stroke-linejoin':'round'},$('#shoal'));el('polygon',{points:pts(p),fill:c,stroke:c,'stroke-width':2,'stroke-linejoin':'round'},$('#land'))});
+CIR.forEach(([c,g,t,r])=>{el('circle',{cx:X(g),cy:Y(t),r:r+5,fill:'#aef0f7','fill-opacity':.4},$('#shoal'));el('circle',{cx:X(g),cy:Y(t),r,fill:c},$('#land'))});
+// popisky moří a regionů
+[['Jižní čínské moře',117.0,15.0,'#fff',.5,15],['Filipínské moře',125.6,14.8,'#fff',.5,15],['Moře Sulu',119.8,9.9,'#fff',.45,12],['Celebesské moře',123.2,5.2,'#fff',.5,13],['Moře Visayan',123.3,11.55,'#fff',.4,9],
+['LUZON',121.3,16.4,'#14532d',.4,22],['VISAYAS',121.3,9.7,'#fff',.55,17],['MINDANAO',124.3,7.7,'#7c2d12',.4,21],['PALAWAN',117.05,9.9,'#fff',.55,14]].forEach(([t,g,l,f,o,s])=>{const e=el('text',{x:X(g),y:Y(l),fill:f,'fill-opacity':o,'font-size':s,'letter-spacing':s>16?6:3,'font-style':s>16&&f!='#fff'?'normal':'italic','font-weight':700,'text-anchor':'middle'},$('#seas'));e.textContent=t});
+// živá fauna
+[['🐋',126.4,13.6,125.9,14.9,38],['🐬',117.4,14.2,118.1,12.8,30],['⛵',120.4,9.4,121.1,9.0,26],['🐢',122.9,10.1,122.6,9.7,20],['🦈',125.8,7.8,126.6,6.2,34],['🚢',121.9,13.05,122.4,13.1,24],['🛥️',125.2,12.9,125.9,13.4,28],['⛵',118.2,13.0,117.5,11.8,32]].forEach(([e,a,b,c,d,t])=>{const x=el('text',{'font-size':24,'text-anchor':'middle'},$('#fauna'));x.textContent=e;el('animateTransform',{attributeName:'transform',type:'translate',values:`${X(a)} ${Y(b)};${X(c)} ${Y(d)};${X(a)} ${Y(b)}`,dur:t+'s',repeatCount:'indefinite'},x)});
+// ===== vylepšení: města, efekty, scény =====
+$('svg defs').insertAdjacentHTML('beforeend','<pattern id="gr" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fde7c7"/><path d="M0 3H6M3 0V6" stroke="#f59e0b" stroke-width=".6" opacity=".7"/></pattern><radialGradient id="lg"><stop offset="0" stop-color="#fde047" stop-opacity=".95"/><stop offset="1" stop-color="#fde047" stop-opacity="0"/></radialGradient>');
+const CITY=[['Manila',120.98,14.6,.17,.2],['Cebu City',123.9,10.32,.07,.1],['Davao',125.57,7.1,.12,.1],['Cagayan de Oro',124.65,8.45,.07,.06],['Iloilo',122.55,10.7,.06,.05],['Bacolod',122.95,10.65,.06,.05],['Zamboanga',122.1,6.93,.06,.05],['Baguio',120.6,16.4,.05,.05],['Puerto Princesa',118.72,9.76,.04,.06],['Angeles',120.6,15.15,.06,.05],['General Santos',125.2,6.1,.06,.05],['Tacloban',125.0,11.24,.05,.05],['Legazpi',123.74,13.14,.04,.04]];
+CITY.forEach(([n,g,t,a,b],k)=>{const P=Array.from({length:10},(_,i)=>{const r=1+.25*Math.sin(i*2.3+k*1.7);return(X(g)+Math.cos(i*.628)*a*80*r).toFixed(1)+','+(Y(t)+Math.sin(i*.628)*b*80*r).toFixed(1)}).join(' ');
+el('polygon',{points:P,fill:'url(#gr)',stroke:'#ea580c','stroke-width':1.4,'stroke-dasharray':'3 2'},$('#city'));
+el('circle',{cx:X(g),cy:Y(t),r:a*80*1.8,fill:'url(#lg)'},$('#lights'));
+el('text',{x:X(g),y:Y(t)+b*80+11},$('#cl')).textContent=n});
+[[123.69,13.26],[120.99,14.0],[120.35,15.13],[125.27,6.99],[124.72,9.18]].forEach(([g,t])=>[0,1,2].forEach(k=>{const c=el('circle',{cx:X(g),cy:Y(t)-3,r:3,class:'sm'},$('#smoke'));c.style.animationDelay=k*1.3+'s'}));
+for(let i=0;i<70;i++){const c=el('circle',{cx:Math.random()*W*1.2-80,cy:Math.random()*H*1.1-40,r:.8+Math.random()*1.2,fill:'#fff',class:'tw'},$('#fauna'));c.style.animationDelay=Math.random()*4+'s'}
+for(let i=0;i<6;i++){const g=el('g',{opacity:.55,fill:'#fff'},$('#clouds')),y=100+i*210;[[0,0,34,12],[26,-8,26,12],[-26,-4,24,10],[10,6,40,9]].forEach(([a,b,rx,ry])=>el('ellipse',{cx:a,cy:b,rx,ry},g));el('animateTransform',{attributeName:'transform',type:'translate',values:`-120 ${y};${W+120} ${y+40}`,dur:150+i*25+'s',begin:-i*30+'s',repeatCount:'indefinite'},g)}
+{const ty=el('g',{},$('#fauna'));el('animateTransform',{attributeName:'transform',type:'translate',values:`${X(126.9)} ${Y(16.6)};${X(126.2)} ${Y(15.9)};${X(126.9)} ${Y(16.6)}`,dur:60+'s',repeatCount:'indefinite'},ty);const t=el('text',{'font-size':40,'text-anchor':'middle','dominant-baseline':'central',opacity:.55},ty);t.textContent='🌀';el('animateTransform',{attributeName:'transform',type:'rotate',from:'0 0 0',to:'360 0 0',dur:'9s',repeatCount:'indefinite'},t)}
+function night(){$('#map').classList.toggle('night')}
+const HERO=[0,1,2,3,4,5,12,14,15,17,20,21];
+const SC=['cliffs','reef','cave','beach','surf','hills','forest','beach','reef','falls','reef','reef','terraces','terraces','town','town','volcano','volcano','reef','beach','volcano','volcano','reef','town','volcano','falls','falls','reef','beach'];
+const LONG={
+0:'El Nido je jedno z nejznámějších pobřežních měst na severním cípu ostrova Palawan. Vhodná lokalita pro šnorchlování, potápění a flákání se na pláži. Vím, že to není absolutně nic pro tebe, jen dávám tipy, kdyby třeba náhodou jsi se na jednu z pláží chtěla podívat -- pozorovat západ sluníčka mi tu úplně špatně nezní. Doporučil bych zátoku Bacuit, prý je tu velká podobnost i s vietnamskými plážemi',
+1:'Coron je další z mnoha extremně hezkých destinací, převážně kvůli přírodě, co tu je. Mimo potápění a šnorchlování (což zaujalo především mě - v oblasti se nachází spoustu potopených vraků japonských válečných lodí v hloubce už od 6 m), je to oblast plná krystalicky čistých tyrkysových jezer a lagun, které jsou obklopené vápencovými útesy. Tip na výlet -- možnost výšlapu na horu Mt. Tapyas se stovkami schodů (ideálně až budeš mít zdravé koleno viď 😃), a výhledem na západ slunce nebo odpočinku v horských pramenech',
+2:'Oficiálním názvem Puerto Princesa Subterranean River je jedno z úplně nejznámějších míst ve samotných Filipínách, dokonce byla roku 2012 vyhlášena jedním z Nových sedmi divů přírody, což je sakra hustý. Člověk má možnost značnou část jeskynního systému proplout na lodích s průvodcem, nejsem si jistý jak moc je tohle pro tebe atraktivní, ale mně to definitivně minimálně zajímavý přijde',
+3:'Jedna z nějznámějších pláží ve Filipínách, asi nic moc víc zajímavého 😂',
+4:'No, tohle jsem tam reálně dal jen proto, že jsem si vždycky chtěl zkusit surfing 😂, jinak to asi taky není tak zajímavý. Půjčujou tam skútry, vodní teda, to je bonus !! Pochopitelně ta příroda kolem je zase extrémně hezká',
+5:'Zajímalo by mě, co ten borec měl, když tohle pojmenoval "čokoládové hory", prý se v období sucha zbarví do hněda a mají připomínat obří čokoládové pralinky, ale tu podobnost tam úplně nevidim. Nicméně je to další strašně zajímavý a hezký místo na trip, těhlech kopečků by se tu mělo nacházet až 1200, někdy si musim zjistit jak vznikly',
+12:'To je realně tak strašně hezká přírodní oblast, jako jsem bych se chtěl realně jednou podívat, pokud na to někdy budu mít možnost. Jedná se o starověké rýžové terasy, které tu byly vytesány před více než 2000 lety. Oblast je vyhledávaným cílem pro treky v přírodě a já se tomu absolutně nedivím. Často zmiňovanou amfiteátrovou vesnicí v okolí je Batad, tak dávám tipp',
+14:'Jakoby je to koloniální město Španělska, nejlépe zachováne v jihovýchodní Asii teda, spousta webů to vychvaluje jak je to strašně krásný město, ale já to sem dávám spíš jako zajímavost, než destinaci, kam bych sám vyrazil, koloniazce 😂🙄',
+15:'Tohle je jediný větší město, které jsem se rozhodl zařadit do toho seznamu -- dokonce se jedná o hlavní město celých Filipín, tak by asi bylo fajn to zmínit. V městech Asie se každopádně tolik zatím nevyznám, takže nic víc doporučovat nebudu, bude asi lepší zeptat se někoho přímo odsud, nebo to prozkoumat na živo',
+17:'Mayon je nejaktivnější sopka na Filipínách, která se nachází na jihovýchodě ostrova Luzon. Je celosvětově proslulá svým téměř dokonale souměrným kuželovitým tvarem a ani tohle jsem si nemohl odpustit vynechat. Rozhodně jedna z destinací, kam bych se chtěl podívat, kdybych se do Filipín dostal',
+20:'Pinatubo je další aktivní stratovulkán necházející se opět na ostrově Luzon. Zajímavostí je, že po výbuchu roku 1991 tu postem času vzniklo tyrkysové kráterové jezero a sopka se stala vyhledávanou turistickou destinací. Tohle jsou prostě místa pro mě, ty obrázky jsou tak strašně estetický 😃',
+21:'A kdyby těch sopek nebylo málo, tak Camiguin je malý ostrov, na kterém jich je rovnou sedm (také díky tomu se mu říká "Ostrov zrozený z ohně"). Co jsem se dočetl tak je fajn, že narozdíl od přeplněných turistických destinací má být ostrov poklidnější a lze ho objet skútrem za jeden den, což mi zní jako super nápad na výlet'
+};
+const SUN='<circle cx="320" cy="52" r="22" fill="#fff7b2" opacity=".9"><animate attributeName="r" values="22;26;22" dur="5s" repeatCount="indefinite"/></circle>';
+const mo=(e,s,f,t,d)=>`<text font-size="${s}" text-anchor="middle"><animateTransform attributeName="transform" type="translate" values="${f};${t};${f}" dur="${d}s" repeatCount="indefinite"/>${e}</text>`;
+const BIRD=mo('🐦',13,'-20 40','420 25',16),FISH=n=>Array.from({length:n},(_,i)=>mo(['🐟','🐠','🐡'][i%3],15,`${30+i*38} ${80+i*17%90}`,`${70+i*34} ${95+i*29%80}`,4+i%5)).join('');
+const SCN={
+cliffs:(G,S)=>G('#7dd3fc','#e0f2fe')+SUN+S(150,'#0e9aa7')+'<path d="M10 165L38 70Q60 38 88 76L118 165Z" fill="#cdbfa3"/><path d="M38 70Q60 38 88 76Q62 60 38 70Z" fill="#4d7c0f"/><path d="M225 165L256 48Q286 22 314 60L352 165Z" fill="#d8ccb0"/><path d="M256 48Q286 22 314 60Q285 44 256 48Z" fill="#4d7c0f"/><path d="M150 165L166 108Q180 96 196 112L214 165Z" fill="#c4b595"/>'+mo('🛶',28,'160 178','210 182',9)+BIRD,
+reef:(G,S)=>G('#38bdf8','#0c4a6e')+'<g fill="#fff" opacity=".12"><path d="M90 0H130L190 240H100Z"/><path d="M250 0H280L340 240H270Z"/></g><path d="M0 214Q100 192 200 210T400 204V240H0Z" fill="#e7c98a"/><g fill="#fb7185"><circle cx="50" cy="206" r="9"/><circle cx="64" cy="200" r="7"/></g><g fill="#fb923c"><circle cx="300" cy="204" r="10"/><circle cx="318" cy="208" r="8"/></g>'+FISH(9)+mo('🐢',30,'60 110','320 80',14)+mo('🦈',34,'380 60','20 90',18),
+cave:(G,S)=>G('#0b1220','#1e293b')+'<path d="M0 0H400V22'+Array.from({length:12},(_,i)=>{const x=400-i*34;return`L${x-17} ${48+i*7%24}L${x-34} 22`}).join('')+'Z" fill="#334155"/>'+S(170,'#0e7490')+'<ellipse cx="200" cy="150" rx="120" ry="60" fill="#7dd3fc" opacity=".18"><animate attributeName="opacity" values=".1;.28;.1" dur="4s" repeatCount="indefinite"/></ellipse>'+mo('🛶',34,'150 196','250 196',10)+mo('🦇',16,'50 80','350 60',7)+mo('🦇',14,'300 90','80 70',9),
+beach:(G,S)=>G('#38bdf8','#bae6fd')+SUN+S(120,'#22d3ee')+'<path d="M0 240V190Q120 160 260 182T400 172V240Z" fill="#fde68a"/><text x="40" y="200" font-size="78">🌴</text><text x="300" y="196" font-size="62">🌴</text>'+mo('⛵',26,'80 130','300 126',22)+BIRD,
+surf:(G,S)=>G('#fb923c','#fde68a')+SUN+S(130,'#0f766e')+'<path d="M0 240V170Q60 120 130 160Q150 175 190 190Q260 130 330 165T400 150V240Z" fill="#14b8a6" opacity=".9"><animateTransform attributeName="transform" type="translate" values="0 0;-30 4;0 0" dur="5s" repeatCount="indefinite"/></path>'+mo('🏄',34,'150 172','210 166',3),
+hills:(G,S)=>G('#93c5fd','#fef3c7')+SUN+[0,1,2].map(r=>Array.from({length:8},(_,i)=>`<ellipse cx="${(i*52+r*23)%430-10}" cy="${150+r*24}" rx="38" ry="${30+(i*7+r*3)%12}" fill="${(i+r)%2?'#a3b35a':'#8f6f3d'}"/>`).join('')).join('')+'<rect y="218" width="400" height="22" fill="#6b8e3a"/>'+BIRD,
+terraces:(G,S)=>G('#bae6fd','#ecfccb')+'<path d="M0 120L70 50L130 100L210 30L300 105L360 60L400 90V240H0Z" fill="#64748b" opacity=".6"/>'+[0,1,2,3,4,5].map(i=>{const p=`M0 ${110+i*22}Q100 ${96+i*22} 200 ${114+i*22}T400 ${104+i*22}`;return`<path d="${p}V240H0Z" fill="${['#4d7c0f','#65a30d','#84cc16','#65a30d','#a3e635','#4d7c0f'][i]}"/><path d="${p}" fill="none" stroke="#bae6fd" stroke-width="2" opacity=".7"/>`}).join('')+mo('☁️',40,'60 40','340 50',30),
+volcano:(G,S)=>G('#60a5fa','#fde68a')+SUN+'<path d="M40 210L170 52Q200 36 230 52L360 210Z" fill="#78716c"/><path d="M110 150Q200 120 290 150L360 210H40Z" fill="#4d7c0f" opacity=".85"/><rect y="205" width="400" height="35" fill="#3f6212"/>'+[0,1,2].map(i=>`<circle cx="200" cy="48" fill="#e5e7eb"><animate attributeName="cy" values="48;-10" dur="4s" begin="${i*1.3}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="4s" begin="${i*1.3}s" repeatCount="indefinite"/><animate attributeName="r" values="7;22" dur="4s" begin="${i*1.3}s" repeatCount="indefinite"/></circle>`).join('')+BIRD,
+town:(G,S)=>G('#fde68a','#fdba74')+'<text x="165" y="110" font-size="64">⛪</text><rect y="190" width="400" height="50" fill="#a8a29e"/>'+['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'].map((c,i)=>{const y=110+i%2*14;return`<rect x="${12+i*64}" y="${y}" width="52" height="${190-y}" fill="${c}"/><path d="M${8+i*64} ${y}L${38+i*64} ${y-22}L${68+i*64} ${y}Z" fill="#7c2d12"/><rect x="${26+i*64}" y="${y+18}" width="14" height="20" fill="#fef9c3"/>`}).join('')+mo('🛺',30,'20 218','360 218',12)+BIRD,
+falls:(G,S)=>G('#86efac','#14532d')+'<path d="M0 240V90Q80 40 160 70L170 240Z" fill="#166534"/><path d="M400 240V80Q320 30 240 66L230 240Z" fill="#15803d"/><rect x="170" y="62" width="60" height="140" fill="#fff" opacity=".85"><animate attributeName="opacity" values=".7;.95;.7" dur="1.5s" repeatCount="indefinite"/></rect><ellipse cx="200" cy="208" rx="140" ry="26" fill="#2dd4bf"/><text x="40" y="150" font-size="44">🌳</text><text x="320" y="140" font-size="44">🌳</text>'+mo('🏊',24,'150 216','250 212',6),
+forest:(G,S)=>G('#166534','#052e16')+'<rect x="170" y="90" width="26" height="150" fill="#78350f"/>'+Array.from({length:14},(_,i)=>`<circle cx="${i*31%400}" cy="${30+i*43%90}" r="${30+i%3*8}" fill="${i%2?'#15803d':'#166534'}"/>`).join('')+'<circle cx="183" cy="140" r="20" fill="#a16207"/><circle cx="175" cy="136" r="9" fill="#fff"/><circle cx="191" cy="136" r="9" fill="#fff"/><circle cx="175" cy="136" r="4" fill="#111"/><circle cx="191" cy="136" r="4" fill="#111"/>'};
+let U=0;
+function scene(k){const u=++U,G=(a,b)=>`<defs><linearGradient id="g${u}" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="240" fill="url(#g${u})"/>`,S=(y,c)=>`<rect y="${y}" width="400" height="${240-y}" fill="${c}"/><rect y="${y}" width="400" height="${240-y}" fill="url(#wv)" opacity=".8"/>`;return`<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">${SCN[k](G,S)}</svg>`}
+function cinema(i) {
+    const q = pins[i], d = D[i], [e, col, n] = CAT[d[3]];
+    PV = { x: cx, y: cy, w }; 
+    fly(q.x, q.y, 100);
+    
+    setTimeout(() => {
+        const r = $('#map').getBoundingClientRect(), o = $('#sc'), a = it.includes(i);
+        o.style.setProperty('--x', r.left + r.width / 2 + 'px');
+        o.style.setProperty('--y', r.top + r.height / 2 + 'px');
+        
+        o.innerHTML = `
+            <div class="bg">${vis(i)}</div>
+            ${REAL_PHOTOS[i] ? `<button style="position:absolute; top:20px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,0.85); color:#f8fafc; border:2px solid #38bdf8; border-radius:20px; padding:10px 24px; cursor:pointer; font-weight:bold; z-index:9999; animation: bounceDown 2s infinite;" onclick="showRealPhoto(${i})">⬇ Skutečná fotka</button>` : ''}
+            <button class="cl bk" onclick="closeSc()">←</button>
+            <button class="cl" onclick="closeSc()">✕</button>
+            <div class="st">
+                <span class="badge" style="background:${col}">${e} ${n}</span>
+                <h2>${d[0]}</h2>
+                <p>${LONG[i]||d[4]}</p>
+                <div class="tp">💡 ${d[5]}</div>
+                <div class="row">
+                    <button class="b gr" onclick="closeSc()">← Zpět</button>
+                    <button class="b ${a?'rm':'add'}" onclick="togSc(${i},this)">${a?'Odebrat z itineráře':'Přidat do itineráře'}</button>
+                </div>
+            </div>
+        `;
+        o.classList.add('on');
+    }, 750);
+}
+function closeSc(){const o=$('#sc');if(!o.classList.contains('on'))return;o.classList.remove('on');if(sel!==null)fly(pins[sel].x,pins[sel].y,Math.max(fw/5,260))}
+addEventListener('keydown',e=>{if(e.key=='Escape')closeSc()});
+// ===== fotky, zpět, plánovač =====
+let PH={},PV=null,LP=[],PL={days:7,style:'mix',reg:'all',ord:'keep'};
+try{PH=JSON.parse(localStorage.getItem('fph')||'{}')}catch(e){}
+const sph=()=>{try{localStorage.setItem('fph',JSON.stringify(PH))}catch(e){toast('Fotka se nevešla do paměti prohlížeče')}};
+const vis=i=>PH[i]?`<img src="${PH[i]}" alt="">`:scene(SC[i]);
+function pick(i){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{if(!f.files[0])return;const r=new FileReader();r.onload=()=>{const m=new Image();m.onload=()=>{const k=Math.min(1,1000/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);PH[i]=c.toDataURL('image/jpeg',.78);sph();card()};m.src=r.result};r.readAsDataURL(f.files[0])};f.click()}
+function unpick(i){delete PH[i];sph();card()}
+const REG={palawan:[0,1,2],visayas:[3,5,6,7,8,9,10,11,22,23],luzon:[12,13,14,15,16,17,18,19,20],mindanao:[4,21,24,25,26]},HUB={palawan:[118.7,9.75],visayas:[123.9,10.3],luzon:[120.98,14.6],mindanao:[124.65,8.45],all:[120.98,14.6]};
+const STY={mix:'🎯 Mix',beach:'🏖️ Pláže',dive:'🤿 Potápění',adv:'🧗 Dobrodružství',cult:'🏛️ Kultura a příroda'},STC={beach:['beach'],dive:['dive'],adv:['adv'],cult:['culture','nature']};
+const RG={mine:'📌 Můj itinerář',all:'🌏 Celé Filipíny',palawan:'Palawan',visayas:'Visayas',luzon:'Luzon',mindanao:'Mindanao a Siargao'};
+const ACT={beach:[['příjezd, ubytování a první koupání','pláž, šnorchlování a volno','západ slunce a čerstvé ryby'],['island hopping nebo kajak','odpočinek na pláži','večeře u moře']],dive:[['příjezd a výběr potápěčské školy','šnorchlování nebo potápění','večeře v přístavu'],['ranní potápění nebo šnorchlování','odpočinek a fotky z vody','společná večeře s potápěči']],nature:[['příjezd a orientace','krátká procházka k vyhlídce','místní kuchyně'],['hlavní výlet (vyražte brzy)','návrat a odpočinek','klid při večeři']],culture:[['příjezd a procházka centrem','památky a muzea','večeře s místní specialitou'],['trhy a street food','kostely a pevnosti','hudba v ulicích']],adv:[['příjezd a příprava','lehký výlet do okolí','brzký spánek'],['celodenní dobrodružství','zasloužený odpočinek','večeře s přáteli']]};
+const cp=(k,v,t)=>`<button class="chip ${PL[k]==v?'on':''}" style="--c:#8b5cf6" onclick="plSet('${k}','${v}')">${t}</button>`;
+const dy=(n,t,h)=>`<div class="dy"><div class="dn">${n}</div><div><h4>${t}</h4>${h}</div></div>`;
+function plSet(k,v){PL[k]=v;planGo()}
+function openPlan(){PL.reg=it.length>1?'mine':PL.reg=='mine'?'all':PL.reg;const p=$('#pp');p.innerHTML='<div class="pb"><header><div><h1>PLÁNOVAČ CESTY</h1><p style="margin:2px 0 0">Program den po dni podle tvého výběru</p></div><button class="cl2" onclick="closePlan()">✕</button></header><div class="po" id="po"></div><div id="pr"></div><div class="pf"><button class="b" style="background:#22c55e" onclick="usePlan()">✔ Použít jako itinerář</button><button class="b" onclick="copyPlan()">📋 Kopírovat</button></div></div>';p.classList.add('on');planGo()}
+function closePlan(){$('#pp').classList.remove('on')}
+function usePlan(){if(!LP.length)return;it=[...LP];upd();card();closePlan();fitRoute();toast('Itinerář nahrazen návrhem plánovače')}
+function copyPlan(){try{navigator.clipboard.writeText($('#pr').innerText).then(()=>toast('Plán zkopírován 📋'),()=>toast('Kopírování se nepodařilo'))}catch(e){toast('Kopírování se nepodařilo')}}
+function planIds(N){let ids;
+if(PL.reg=='mine')ids=[...it];
+else{const pool=(PL.reg=='all'?D.map((_,i)=>i):REG[PL.reg]).filter(i=>i!=SEC&&i!=27),n=Math.max(2,Math.round(N/1.8)),left=[...pool],h=HUB[PL.reg]||HUB.all;ids=[];
+const sc=i=>PL.style=='mix'?(HERO.includes(i)?2:0)-1.5*ids.filter(j=>D[j][3]==D[i][3]).length:(STC[PL.style].includes(D[i][3])?3:0)+(HERO.includes(i)?1:0);
+while(ids.length<n&&left.length){left.sort((a,b)=>sc(b)-sc(a));ids.push(left.shift())}
+ids.sort((a,b)=>hav([0,h[0],h[1]],D[a])-hav([0,h[0],h[1]],D[b]))}
+if(PL.reg!='mine'||PL.ord=='short'){const o=[ids.shift()];while(ids.length){const l=D[o[o.length-1]];ids.sort((a,b)=>hav(l,D[a])-hav(l,D[b]));o.push(ids.shift())}ids=o}
+return ids}
+function alloc(ids,N){const dr=[],st=ids.map(i=>({i,d:HERO.includes(i)||['dive','adv'].includes(D[i][3])?2:1}));
+const tr=k=>k&&hav(D[st[k-1].i],D[st[k].i])>300?1:0,tot=()=>st.reduce((s,x,k)=>s+x.d+tr(k),0);
+while(tot()>N&&st.length>1){const m=st.filter(x=>x.d>1).sort((a,b)=>b.d-a.d)[0];if(m){m.d--;continue}let k=st.length-1;for(let j=st.length-1;j>=0;j--)if(!HERO.includes(st[j].i)){k=j;break}dr.push(D[st.splice(k,1)[0].i][0])}
+for(let g=0;tot()<N&&g<40;g++){const m=st.filter(x=>x.d<3).sort((a,b)=>HERO.includes(b.i)-HERO.includes(a.i)||a.d-b.d)[0];if(!m)break;m.d++}
+return{st,dr}}
+function planGo(){const N=+PL.days,mine=it.length>1;
+$('#po').innerHTML='<h5>Délka</h5>'+[5,7,10,14].map(v=>cp('days',v,v+' dní')).join('')+'<h5>Styl cesty</h5>'+Object.keys(STY).map(k=>cp('style',k,STY[k])).join('')+'<h5>Oblast</h5>'+Object.keys(RG).filter(k=>k!='mine'||mine).map(k=>cp('reg',k,RG[k])).join('')+(PL.reg=='mine'?'<h5>Pořadí zastávek</h5>'+cp('ord','keep','Moje pořadí')+cp('ord','short','Nejkratší trasa'):'');
+const{st,dr}=alloc(planIds(N),N);LP=st.map(x=>x.i);let n=1,km=0,out='';
+st.forEach((x,k)=>{const d=D[x.i],c=d[3];let mv2='';
+if(k){const a=D[st[k-1].i],kk=hav(a,d);km+=kk;if(kk>300)out+=dy(n++,`✈️ Přesun ${a[0]} → ${d[0]}`,`≈ ${Math.round(kk)} km: přelet nebo noční trajekt, odpoledne ubytování a první večeře.`);else mv2=`Přesun (≈ ${Math.round(kk)} km, autem nebo lodí). `}
+for(let j=0;j<x.d;j++){const A=ACT[c][j?1:0],last=k==st.length-1&&j==x.d-1;out+=dy(n++,`${CAT[c][0]} ${d[0]}`,`<div><b>Ráno</b> ${j?'':mv2}${A[0]}</div><div><b>Odpoledne</b> ${A[1]}</div><div><b>Večer</b> ${last?'poslední večeře a balení':A[2]}</div>${j?'':`<div class="tp">${d[4]}<br>💡 ${d[5]}</div>`}`)}});
+$('#pr').innerHTML=`<div class="tp" style="margin-top:0"><b>${n-1} dní · ${st.length} zastávek · ≈ ${Math.round(km)} km</b> · ☀️ nejlepší období listopad–květen (sucho)</div>`+out+(dr.length?`<div class="tp">Do ${N} dní se nevlezlo: ${dr.join(', ')}. Zkus delší pobyt.</div>`:'')}
+// ===== stav =====
+// ===== stav & PAMĚŤ =====
+let sel=null, cat='all', moved=false;
+
+// 1. Načtení uložených dat z paměti prohlížeče (nebo vytvoření prázdných, pokud hraje poprvé)
+let it = JSON.parse(localStorage.getItem('fili_itinerar')) || [];
+let seen = new Set(JSON.parse(localStorage.getItem('fili_objeveno')) || []);
+let secretDone = localStorage.getItem('fili_secret') === 'true';
+
+// 2. Funkce pro uložení aktuálního stavu (zavoláme ji po každé změně)
+function saveState() {
+    localStorage.setItem('fili_itinerar', JSON.stringify(it));
+    localStorage.setItem('fili_objeveno', JSON.stringify([...seen]));
+    if (secretDone) localStorage.setItem('fili_secret', 'true');
+}
+const svg=$('#svg'),pins=[];
+D.forEach((d,i)=>{const[c,col]=CAT[d[3]],sc=d[3]=='secret'?.7:1;
+const o=el('g',{},$('#pins')),p=el('g',{class:'pin'},o);
+el('circle',{r:12,class:'ring'},p);
+el('circle',{r:12,fill:'#fff',stroke:col,'stroke-width':3},p);
+const t=el('text',{'font-size':13,'text-anchor':'middle','dominant-baseline':'central'},p);t.textContent=c;
+const bd=el('g',{style:'display:none'},p);el('circle',{cx:10,cy:-10,r:7,fill:'#ef4444',stroke:'#fff','stroke-width':1.5},bd);
+const bt=el('text',{x:10,y:-9.5,'font-size':9,fill:'#fff','text-anchor':'middle','dominant-baseline':'central','font-weight':700},bd);
+if(sc<1)p.style.opacity=.75;
+p.addEventListener('click',()=>{if(!moved)select(i)});
+p.addEventListener('pointerenter',()=>{const T=$('#tip');T.textContent=d[0];T.style.display='block'});
+p.addEventListener('pointerleave',()=>$('#tip').style.display='none');
+pins.push({o,p,bd,bt,sc,x:X(d[1]),y:Y(d[2])})});
+$('#map').addEventListener('pointermove',e=>{const T=$('#tip');T.style.left=e.clientX+14+'px';T.style.top=e.clientY+14+'px'});
+// ===== pohled (zoom / posun) =====
+let cx=W/2,cy=H/2,w=W,cw=1,ch=1,fw=W;
+function applyView(){cw=svg.clientWidth||1;ch=svg.clientHeight||1;const h=w*ch/cw,s=w/cw,z=Math.min(2,fw/w);
+svg.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);
+pins.forEach(q=>q.o.setAttribute('transform',`translate(${q.x} ${q.y}) scale(${s*q.sc*Math.min(1.15,.55+.25*z)})`));
+const pl=$('#pl');if(pl)pl.setAttribute('font-size',22*s);$('#clouds').style.opacity=Math.max(0,Math.min(1,2.3-z));$('#cl').style.opacity=Math.max(0,Math.min(1,z-1.3));$('#back').style.display=w<fw*.5?'block':'none'}
+function fit(){fw=Math.max(W*1.03,H*1.02*(svg.clientWidth||1)/(svg.clientHeight||1));fly(W/2,H/2,fw)}
+function fly(tx,ty,tw){const x0=cx,y0=cy,w0=w,t0=performance.now();(function f(n){let k=Math.min(1,(n-t0)/650);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;cx=x0+(tx-x0)*k;cy=y0+(ty-y0)*k;w=w0+(tw-w0)*k;applyView();if(k<1)requestAnimationFrame(f)})(t0)}
+function zoomAt(px,py,f){const r=svg.getBoundingClientRect(),s=w/r.width,mx=cx-w/2+(px-r.left)*s,my=cy-w*ch/cw/2+(py-r.top)*s,nw=Math.max(110,Math.min(fw*1.4,w*f)),ns=nw/r.width;cx=mx-(px-r.left)*ns+nw/2;cy=my-(py-r.top)*ns+nw*ch/cw/2;w=nw;applyView()}
+function zoom(f){const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,f)}
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY>0?1.2:.83)},{passive:false});
+const ptr=new Map();let pd=0,sx=0,sy=0;
+svg.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=false;sx=e.clientX;sy=e.clientY;if(ptr.size==2){const[a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);
+if(ptr.size==2){ptr.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pd/d);pd=d;moved=true;return}
+if(Math.hypot(e.clientX-sx,e.clientY-sy)>5)moved=true;if(!moved)return;
+const s=w/cw;cx-=(e.clientX-o[0])*s;cy-=(e.clientY-o[1])*s;ptr.set(e.pointerId,[e.clientX,e.clientY]);applyView()});
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>{ptr.delete(e.pointerId);pd=0;setTimeout(()=>moved=false,0)}));
+addEventListener('resize',applyView);
+// ===== logika =====
+const hav=(a,b)=>{const r=Math.PI/180,dl=(b[2]-a[2])*r,dn=(b[1]-a[1])*r,h=Math.sin(dl/2)**2+Math.cos(a[2]*r)*Math.cos(b[2]*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
+function select(i){
+    sel=i; pins.forEach((q,j)=>q.p.classList.toggle('sel',j==i));
+    if(i==SEC && !secretDone){
+        secretDone=true; 
+        toast('🏆 ACHIEVEMENT ODEMČEN: Ostrov Batanes objeven');
+        try{parent.postMessage({type:'filipiny_secret_win'},'*')}catch(e){}
+    } else if(i!=SEC) {
+        seen.add(i);
+    }
+    saveState(); // <-- Uložíme objevení
+    HERO.includes(i) ? cinema(i) : fly(pins[i].x,pins[i].y,Math.min(w,Math.max(fw/5,260)));
+    card(); prog();
+}
+function card() {
+    const c = $('#card');
+    if (sel === null) {
+        c.innerHTML = '👆 Kliknutím na lokaci na mapě můžeš objevovat různá místa. Mapu posouvej tažením a přibližuj kolečkem';
+        return;
+    }
+    const d = D[sel], [e, col, n] = CAT[d[3]], inn = it.includes(sel);
+    
+    c.innerHTML = `
+        <div class="th">${vis(sel)}</div>
+        <div class="ph">${PH[sel]?`<a onclick="unpick(${sel})">🗑 Odebrat fotku</a>`:`<a onclick="pick(${sel})">📷 Přidat vlastní fotku</a>`}</div>
+        
+        ${REAL_PHOTOS[sel] ? `<button class="b" style="background:#38bdf8; color:#000; width:100%; margin-top:0px; margin-bottom: 12px; font-size:15px;" onclick="showRealPhoto(${sel})">📷 Ukázat skutečnou fotku</button>` : ''}
+        
+        <span class="badge" style="background:${col}">${e} ${n}</span>
+        <h2>${d[0]}</h2>
+        ${LONG[sel]||d[4]}
+        ${HERO.includes(sel) ? `<button class="b" style="width:100%;margin-top:8px" onclick="cinema(${sel})">🎬 Vstoupit do místa</button>` : ''}
+        ${d[5] ? `<div class="tp">💡 ${d[5]}</div>` : '<div class="tp"> Tohle místo zná jen málokdo.</div>'}
+        ${sel==SEC ? '' : `<button class="b ${inn?'rm':'add'}" onclick="tog(${sel})">${inn?'Odebrat z itineráře':'Přidat do itineráře'}</button>`}
+    `;
+}
+function prog(){const n=seen.size;$('#pb').style.width=n/TOT*100+'%';$('#pt').textContent=`Objeveno ${n} z ${TOT} míst`+(n==TOT?' 🎉':'')}
+function tog(i){
+    const k=it.indexOf(i);
+    k<0 ? it.push(i) : it.splice(k,1);
+    saveState(); // <-- Uložíme itinerář
+    upd(); card();
+}
+function mv(k,d){const j=k+d;if(j<0||j>=it.length)return;[it[k],it[j]]=[it[j],it[k]];saveState();upd()}
+function upd(){let km=0;for(let k=1;k<it.length;k++)km+=hav(D[it[k-1]],D[it[k]]);
+$('#list').innerHTML=it.length?it.map((i,k)=>`<div class="it" style="border-color:${CAT[D[i][3]][1]}">${CAT[D[i][3]][0]}<b onclick="select(${i})">${k+1}. ${D[i][0]}</b><button onclick="mv(${k},-1)">▲</button><button onclick="mv(${k},1)">▼</button><button class="x" onclick="tog(${i})">✖</button></div>`).join(''):'<div style="color:var(--mut);font-size:13px">Zatím prázdno. Přidej aspoň 3 místa a potvrď itinerář.</div>';
+$('#stats').textContent=it.length>1?`≈ ${Math.round(km)} km vzdušnou čarou · doporučeno ${it.length*2+Math.round(km/300)} dní`:'';
+pins.forEach(q=>q.bd.style.display='none');it.forEach((i,k)=>{pins[i].bd.style.display='';pins[i].bt.textContent=k+1});
+$('#bf').disabled=it.length<2;$('#bs').style.display=it.length>=3?'block':'none';route(km)}
+function route(km){const g=$('#route');g.innerHTML='';if(it.length<2)return;let d='';
+it.forEach((i,k)=>{const q=pins[i];if(!k){d=`M${q.x} ${q.y}`;return}const a=pins[it[k-1]],mx=(a.x+q.x)/2,my=(a.y+q.y)/2,dx=q.x-a.x,dy=q.y-a.y;d+=`Q${mx-dy*.18} ${my+dx*.18} ${q.x} ${q.y}`});
+el('path',{d,fill:'none',stroke:'#fff','stroke-opacity':.55,'stroke-width':6,'vector-effect':'non-scaling-stroke'},g);
+el('path',{d,class:'rt','vector-effect':'non-scaling-stroke'},g);
+const p=el('text',{id:'pl','font-size':22*w/cw,'text-anchor':'middle','dominant-baseline':'central'},g);p.textContent='✈️';
+el('animateMotion',{dur:Math.max(5,km/120)+'s',repeatCount:'indefinite',path:d},p)}
+function fitRoute(){if(it.length<2)return;const xs=it.map(i=>pins[i].x),ys=it.map(i=>pins[i].y),bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
+fly((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,Math.max(bw*1.6,bh*1.6*cw/ch,220))}
+function save(){if(it.length<3)return;let km=0;for(let k=1;k<it.length;k++)km+=hav(D[it[k-1]],D[it[k]]);
+try{parent.postMessage({type:'filipiny_win'},'*');parent.postMessage({type:'filipiny_close'},'*')}catch(e){}
+toast(`🎉 Itinerář potvrzen! ${it.length} zastávek, ≈ ${Math.round(km)} km`)}
+function surprise(){const r=D.map((_,i)=>i).filter(i=>i!=SEC&&!seen.has(i)),p=r.length?r:D.map((_,i)=>i).filter(i=>i!=SEC);select(p[Math.random()*p.length|0])}
+function setCat(k){cat=k;pins.forEach((q,i)=>q.o.style.display=(k=='all'||D[i][3]==k||i==SEC)?'':'none');chips()}
+function chips(){$('#chips').innerHTML=`<button class="chip ${cat=='all'?'on':''}" style="--c:#0f766e" onclick="setCat('all')">Vše</button>`+Object.keys(CAT).filter(k=>k!='secret').map(k=>`<button class="chip ${cat==k?'on':''}" style="--c:${CAT[k][1]}" onclick="setCat('${k}')">${CAT[k][0]} ${CAT[k][2]}</button>`).join('')}
+chips();card();prog();upd();applyView();fit();
+</script>
+</body>
+</html>

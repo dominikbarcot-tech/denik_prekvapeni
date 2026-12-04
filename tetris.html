@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Retro Tetris</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    body, html {
+        margin: 0; padding: 0; width: 100%; height: 100%;
+        background-color: #111;
+        background-image: repeating-linear-gradient(0deg, #111, #111 2px, #1a1a1a 2px, #1a1a1a 4px);
+        font-family: 'Press Start 2P', cursive; 
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        color: white; overflow: hidden; touch-action: none;
+    }
+
+    .game-wrapper {
+        background: #222; border: 4px solid #444; border-radius: 20px;
+        padding: 20px; box-shadow: 0 0 30px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,1);
+        display: flex; gap: 20px;
+    }
+
+    .canvas-container {
+        background: #000; border: 4px solid #555; border-radius: 5px;
+        padding: 4px; position: relative;
+    }
+    canvas { background: #111; display: block; }
+
+    .sidebar {
+        display: flex; flex-direction: column; justify-content: space-between;
+        width: 140px;
+    }
+
+    .info-box {
+        background: #000; border: 2px solid #555; border-radius: 5px;
+        padding: 10px; text-align: center; margin-bottom: 10px;
+    }
+    .info-title { color: #888; font-size: 10px; margin-bottom: 8px; }
+    .info-value { color: #0f0; font-size: 14px; }
+    
+    .next-piece-box {
+        background: #000; border: 2px solid #555; border-radius: 5px;
+        height: 80px; display: flex; justify-content: center; align-items: center;
+        margin-bottom: auto;
+    }
+
+    /* Ovládací kříž (D-PAD) pro retro pocit */
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 20px; }
+    .btn {
+        background: #444; border: none; border-bottom: 4px solid #222;
+        color: white; font-size: 16px; border-radius: 5px; height: 45px;
+        cursor: pointer; display: flex; justify-content: center; align-items: center;
+    }
+    .btn:active { transform: translateY(4px); border-bottom: 0px; margin-top: 4px; }
+    .btn.up { grid-column: 2; background: #3b82f6; border-bottom-color: #1d4ed8; }
+    .btn.left { grid-column: 1; background: #eab308; border-bottom-color: #ca8a04; }
+    .btn.down { grid-column: 2; background: #eab308; border-bottom-color: #ca8a04; }
+    .btn.right { grid-column: 3; background: #eab308; border-bottom-color: #ca8a04; }
+    .btn.drop { grid-column: span 3; background: #ef4444; border-bottom-color: #b91c1c; margin-top: 5px; }
+
+    #modal {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.85); display: flex; flex-direction: column;
+        justify-content: center; align-items: center; text-align: center; z-index: 100;
+        font-family: 'Pixelify Sans', sans-serif;
+    }
+    #modal h2 { color: #eab308; font-size: 40px; margin: 0 0 10px 0; text-transform: uppercase; font-family: 'Press Start 2P', cursive; }
+    #modal p { font-size: 20px; line-height: 1.5; color: #ccc; max-width: 400px; margin-bottom: 30px; }
+    .action-btn {
+        background: #22c55e; color: #000; border: none; padding: 15px 30px;
+        font-size: 18px; font-weight: bold; font-family: 'Press Start 2P', cursive;
+        border-radius: 8px; cursor: pointer; transition: 0.2s; margin-bottom: 10px;
+    }
+    .action-btn:hover { background: #16a34a; transform: scale(1.05); }
+
+</style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <div class="canvas-container">
+        <canvas id="tetris" width="240" height="480"></canvas>
+    </div>
+    
+    <div class="sidebar">
+        <div>
+            <div class="info-box">
+                <div class="info-title">SKÓRE</div>
+                <div class="info-value" id="score">0</div>
+            </div>
+            <div class="info-box">
+                <div class="info-title">LEVEL</div>
+                <div class="info-value" id="level">1</div>
+            </div>
+            <div class="info-box">
+                <div class="info-title">ŘADY</div>
+                <div class="info-value" id="lines">0</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn up" onclick="playerRotate(1)">↻</button>
+            <button class="btn left" onclick="playerMove(-1)">◀</button>
+            <button class="btn down" onclick="playerDrop()">▼</button>
+            <button class="btn right" onclick="playerMove(1)">▶</button>
+            <button class="btn drop" onclick="playerHardDrop()">⬇ SPACE</button>
+        </div>
+        
+        <!-- NOVÉ TLAČÍTKO RESTART -->
+        <button class="btn drop" style="background: #64748b; border-bottom-color: #475569; margin-top: 15px;" onclick="forceRestart()">↻ RESTART</button>
+    </div>
+</div>
+
+<div id="modal" style="display: none;">
+    <h2 id="modal-title">KONEC HRY</h2>
+    <p id="modal-desc">Zkus to znovu.</p>
+    <button class="action-btn" id="modal-btn-1" onclick="resetGame()">HRÁT ZNOVU</button>
+    <button class="action-btn" id="modal-btn-2" style="display:none; background:#eab308;" onclick="finishGame()">ZAPSAT VÝSLEDEK</button>
+</div>
+
+<script>
+const canvas = document.getElementById('tetris');
+const context = canvas.getContext('2d');
+context.scale(24, 24); // Velikost jednoho bloku 24x24 px (mřížka je 10x20)
+
+// Barvy Tetromin
+const colors = [
+    null,
+    '#FF0D72', // T
+    '#0DC2FF', // O
+    '#0DFF72', // L
+    '#F538FF', // J
+    '#FF8E0D', // I
+    '#FFE138', // S
+    '#3877FF'  // Z
+];
+
+const pieces = 'TOLJISZ';
+
+function createMatrix(w, h) {
+    const matrix = [];
+    while (h--) matrix.push(new Array(w).fill(0));
+    return matrix;
+}
+
+function createPiece(type) {
+    if (type === 'T') return [[0,0,0],[1,1,1],[0,1,0]];
+    if (type === 'O') return [[2,2],[2,2]];
+    if (type === 'L') return [[0,3,0],[0,3,0],[0,3,3]];
+    if (type === 'J') return [[0,4,0],[0,4,0],[4,4,0]];
+    if (type === 'I') return [[0,5,0,0],[0,5,0,0],[0,5,0,0],[0,5,0,0]];
+    if (type === 'S') return [[0,6,6],[6,6,0],[0,0,0]];
+    if (type === 'Z') return [[7,7,0],[0,7,7],[0,0,0]];
+}
+
+function drawMatrix(matrix, offset) {
+    matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+            if (value !== 0) {
+                context.fillStyle = colors[value];
+                context.fillRect(x + offset.x, y + offset.y, 1, 1);
+                context.lineWidth = 0.05;
+                context.strokeStyle = '#000';
+                context.strokeRect(x + offset.x, y + offset.y, 1, 1);
+            }
+        });
+    });
+}
+
+function drawGrid() {
+    context.lineWidth = 0.02;
+    context.strokeStyle = '#222';
+    for (let i = 0; i < 20; i++) {
+        context.beginPath(); context.moveTo(0, i); context.lineTo(10, i); context.stroke();
+    }
+    for (let i = 0; i < 10; i++) {
+        context.beginPath(); context.moveTo(i, 0); context.lineTo(i, 20); context.stroke();
+    }
+}
+
+const arena = createMatrix(10, 20);
+
+const player = {
+    pos: {x: 0, y: 0},
+    matrix: null,
+    score: 0,
+    lines: 0,
+    level: 1
+};
+
+function collide(arena, player) {
+    const m = player.matrix;
+    const o = player.pos;
+    for (let y = 0; y < m.length; ++y) {
+        for (let x = 0; x < m[y].length; ++x) {
+            if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function merge(arena, player) {
+    player.matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+            if (value !== 0) {
+                arena[y + player.pos.y][x + player.pos.x] = value;
+            }
+        });
+    });
+}
+
+function arenaSweep() {
+    let rowCount = 1;
+    outer: for (let y = arena.length -1; y > 0; --y) {
+        for (let x = 0; x < arena[y].length; ++x) {
+            if (arena[y][x] === 0) continue outer;
+        }
+        const row = arena.splice(y, 1)[0].fill(0);
+        arena.unshift(row);
+        ++y;
+
+        player.score += rowCount * 100;
+        player.lines++;
+        rowCount *= 2;
+    }
+    
+    player.level = Math.floor(player.lines / 5) + 1;
+    dropInterval = Math.max(100, 1000 - (player.level * 80));
+}
+
+function playerDrop() {
+    player.pos.y++;
+    if (collide(arena, player)) {
+        player.pos.y--;
+        merge(arena, player);
+        playerReset();
+        arenaSweep();
+        updateScore();
+    }
+    dropCounter = 0;
+}
+
+function playerHardDrop() {
+    while (!collide(arena, player)) {
+        player.pos.y++;
+    }
+    player.pos.y--;
+    merge(arena, player);
+    playerReset();
+    arenaSweep();
+    updateScore();
+    dropCounter = 0;
+}
+
+function playerMove(offset) {
+    player.pos.x += offset;
+    if (collide(arena, player)) {
+        player.pos.x -= offset;
+    }
+}
+
+function playerReset() {
+    player.matrix = createPiece(pieces[pieces.length * Math.random() | 0]);
+    player.pos.y = 0;
+    player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+    
+    if (collide(arena, player)) {
+        showGameOver();
+    }
+}
+
+function playerRotate(dir) {
+    const pos = player.pos.x;
+    let offset = 1;
+    rotate(player.matrix, dir);
+    while (collide(arena, player)) {
+        player.pos.x += offset;
+        offset = -(offset + (offset > 0 ? 1 : -1));
+        if (offset > player.matrix[0].length) {
+            rotate(player.matrix, -dir);
+            player.pos.x = pos;
+            return;
+        }
+    }
+}
+
+function rotate(matrix, dir) {
+    for (let y = 0; y < matrix.length; ++y) {
+        for (let x = 0; x < y; ++x) {
+            [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+        }
+    }
+    if (dir > 0) matrix.forEach(row => row.reverse());
+    else matrix.reverse();
+}
+
+let dropCounter = 0;
+let dropInterval = 1000;
+let lastTime = 0;
+let gameRunning = true;
+
+function update(time = 0) {
+    if(!gameRunning) return;
+    const deltaTime = time - lastTime;
+    dropCounter += deltaTime;
+    
+    if (dropCounter > dropInterval) {
+        playerDrop();
+    }
+    lastTime = time;
+    
+    context.fillStyle = '#111';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    
+    drawGrid();
+    drawMatrix(arena, {x: 0, y: 0});
+    drawMatrix(player.matrix, player.pos);
+    
+    requestAnimationFrame(update);
+}
+
+function updateScore() {
+    document.getElementById('score').innerText = player.score;
+    document.getElementById('lines').innerText = player.lines;
+    document.getElementById('level').innerText = player.level;
+}
+
+function showGameOver() {
+    gameRunning = false;
+    const modal = document.getElementById("modal");
+    const title = document.getElementById("modal-title");
+    const desc = document.getElementById("modal-desc");
+    const btn2 = document.getElementById("modal-btn-2");
+    
+    modal.style.display = "flex";
+    
+    if (player.score >= 5000) {
+        title.innerText = "Achievement odemčen";
+        title.style.color = "#facc15";
+        desc.innerText = `Uhrála jsi krásných ${player.score} bodů. To znamená, že máš pro dnešek hotovoo, dobrá prace Hani.`;
+        btn2.style.display = "block";
+    } else if (player.score >= 1500) {
+        title.innerText = "Dokončeno";
+        title.style.color = "#22c55e";
+        desc.innerText = `Skóre ${player.score} bodů ti stačí ke zapsání do deníku, pokud chceš ale odemknout achievement, musíš nasbírat aspoň 5000 bodů.`;
+        btn2.style.display = "block";
+    } else {
+        title.innerText = "GAME OVER";
+        title.style.color = "#ef4444";
+        desc.innerText = `Skóre: ${player.score}. Ani 1500 bodů Hani? 😀, to jsem čekal trošku víc teda`;
+        btn2.style.display = "none";
+    }
+}
+
+function resetGame() {
+    arena.forEach(row => row.fill(0));
+    player.score = 0;
+    player.lines = 0;
+    player.level = 1;
+    dropInterval = 1000;
+    updateScore();
+    document.getElementById("modal").style.display = "none";
+    
+    playerReset();
+    
+    // Zabrání dvojitému spuštění enginu, pokud hráč klikne na restart během hry
+    if (!gameRunning) {
+        gameRunning = true;
+        update();
+    }
+}
+
+// Nová funkce pro tlačítko v postranním panelu
+function forceRestart() {
+    if(confirm("Opravdu chceš zahodit rozehranou hru a začít od nuly?")) {
+        resetGame();
+    }
+}
+
+function finishGame() {
+    if (player.score >= 5000) {
+        window.parent.postMessage({ type: 'tetris_secret_win' }, '*');
+    } else {
+        window.parent.postMessage({ type: 'tetris_win' }, '*');
+    }
+    window.parent.postMessage({ type: 'tetris_close' }, '*');
+}
+
+document.addEventListener('keydown', event => {
+    if(!gameRunning) return;
+    if (event.keyCode === 37) playerMove(-1);        // Left
+    else if (event.keyCode === 39) playerMove(1);    // Right
+    else if (event.keyCode === 40) playerDrop();     // Down
+    else if (event.keyCode === 38) playerRotate(1);  // Up
+    else if (event.keyCode === 32) playerHardDrop(); // Space
+});
+
+playerReset();
+updateScore();
+update();
+</script>
+</body>
+</html>

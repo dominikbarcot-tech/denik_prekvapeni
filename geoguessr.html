@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Geoguessr</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'Pixelify Sans', sans-serif; background-color: #1c1917; color: white; overflow: hidden; }
+    
+    #game-container { display: none; width: 100%; height: 100%; flex-direction: column; }
+    
+    #photo-section { flex: 1; background-color: #292524; display: flex; justify-content: center; align-items: center; position: relative; border-bottom: 4px solid #16a34a; overflow: hidden; padding: 10px; box-sizing: border-box; }
+    #pano-img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.8); object-fit: contain; }
+    
+    #photo-hint-badge { position: absolute; bottom: 20px; left: 20px; background: rgba(28, 25, 23, 0.85); border: 2px solid #16a34a; padding: 10px 18px; border-radius: 8px; font-size: 16px; color: #86efac; max-width: 60%; pointer-events: none; box-shadow: 0 4px 10px rgba(0,0,0,0.6); z-index: 10; display: none; }
+
+    #map-section { flex: 1; position: relative; }
+    #map { width: 100%; height: 100%; background: #e2e8f0; }
+
+    #ui-panel { position: absolute; bottom: 20px; right: 20px; background: rgba(28, 25, 23, 0.9); border: 2px solid #16a34a; border-radius: 10px; padding: 15px 25px; display: flex; flex-direction: column; gap: 10px; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); text-align: center; }
+    .ui-stats { font-size: 18px; color: #86efac; display: flex; justify-content: space-between; gap: 30px; }
+    .ui-stats strong { color: #fbbf24; }
+    #guess-btn { background: #16a34a; color: white; border: none; padding: 12px 0; font-family: inherit; font-size: 20px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s; opacity: 0.5; pointer-events: none; }
+    #guess-btn.active { opacity: 1; pointer-events: auto; }
+    #guess-btn.active:hover { background: #15803d; transform: scale(1.05); }
+
+    .modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+    .modal-box { background: #292524; border: 4px solid #16a34a; border-radius: 12px; padding: 30px; max-width: 550px; text-align: center; box-shadow: 0 0 40px rgba(22, 163, 74, 0.4); }
+    .modal-box.gold { border-color: #fbbf24; box-shadow: 0 0 50px rgba(251, 191, 36, 0.4); }
+    
+    .modal-box h2 { margin: 0 0 15px 0; color: #86efac; font-size: 28px; }
+    .modal-box.gold h2 { color: #fbbf24; }
+    .modal-box p { font-size: 18px; color: #d6d3d1; line-height: 1.6; margin-bottom: 25px; }
+    
+    .btn { background: #16a34a; color: white; border: none; padding: 12px 24px; font-family: inherit; font-size: 18px; font-weight: bold; cursor: pointer; border-radius: 6px; transition: 0.2s; margin: 5px; }
+    .btn:hover { background: #15803d; transform: scale(1.05); }
+    .btn-gold { background: #fbbf24; color: #000; }
+    .btn-gold:hover { background: #d97706; transform: scale(1.05); }
+
+    .map-hint { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 20px; font-size: 14px; z-index: 1000; pointer-events: none; }
+    
+    #round-result { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(28, 25, 23, 0.95); border: 2px solid #fbbf24; border-radius: 10px; padding: 15px 30px; text-align: center; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+    #round-result h3 { margin: 0 0 5px 0; color: #fbbf24; font-size: 24px; }
+    #round-result p { margin: 0 0 15px 0; color: #e2e8f0; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<div id="intro-modal" class="modal-overlay">
+    <div class="modal-box">
+        <h2></h2>
+        <p>
+            Ještě rychlej disclaimer - Ty fotky jsou použitý z Google map, takže ta kvalita je taková rozporuplná, ale aspon to bude trochu těžší, když už nic 😀
+        </p>
+        <button class="btn" onclick="startGame()">Jdeme na to!</button>
+    </div>
+</div>
+
+<div id="game-container">
+    <div id="photo-section">
+        <img id="pano-img" src="" alt="Hledaná lokace">
+        <!-- NOVÉ: Místo pro nápovědu -->
+        <div id="photo-hint-badge"></div>
+    </div>
+    <div id="map-section">
+        <div class="map-hint" id="map-hint">Kliknutím na mapu umísti špendlík</div>
+        <div id="map"></div>
+        
+        <div id="round-result">
+            <h3 id="rr-points">+5000 bodů</h3>
+            <p id="rr-dist">Spletla ses o 2.4 km</p>
+            <button class="btn btn-gold" onclick="nextRound()" id="next-btn">Další fotka</button>
+        </div>
+
+        <div id="ui-panel">
+            <div class="ui-stats">
+                <span>Kolo: <strong id="ui-round">1/8</strong></span>
+                <span>Skóre: <strong id="ui-score">0</strong></span>
+            </div>
+            <button id="guess-btn" onclick="makeGuess()">Hádat lokaci</button>
+        </div>
+    </div>
+</div>
+
+<div id="end-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-box gold">
+        <h2 id="end-title">Konec hry</h2>
+        <p id="end-text">
+            Dokončenooo<br>
+            Tvé celkové skóre je:<br>
+            <strong style="font-size: 32px; color: #fbbf24; display: block; margin: 15px 0;" id="end-score">0</strong>
+        </p>
+        <div style="display: flex; justify-content: center; flex-wrap: wrap;">
+            <button class="btn" onclick="retryGame()">Hrát znovu </button>
+            <button class="btn btn-gold" id="finish-btn" style="display: none;" onclick="finishGame()">Zapsat do deníku</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<script>
+// --- DATABÁZE VŠECH VAŠICH LOKACÍ ---
+// Přidán atribut "hint", kam jí můžeš napsat vzkaz. 
+// Nechávám to předvyplněné vzorovým textem, ty si ho pak v klidu u každého přepiš.
+const allLocations = [
+    { id: 1, lat: 50.100542, lng: 14.392302, img: "colosseum.png", hint: "mila nam to urcite sezral" },
+    { id: 2, lat: 50.736304, lng: 15.705188, img: "snezka1.png", hint: "jeste ze me mate pri vyberu tras" },
+    { id: 3, lat: 50.693873, lng: 15.745113, img: "snezka2.png", hint: "na ten bus to byla celkem dalka s temi krosnami, ne ze ne" },
+    { id: 4, lat: 50.019611, lng: 13.833891, img: "kempbranov.png", hint: "jak nic jsme postavili ten stan" },
+    { id: 5, lat: 50.064303, lng: 13.933552, img: "klicava.png", hint: "tyjooo, bylo moc fajn, kdyz jsme si chodili zabehat" },
+    { id: 6, lat: 50.031474, lng: 13.869256, img: "paraplicko.png", hint: "cestou na babu, schvalne jestli si pamatujes" },
+    { id: 7, lat: 50.036662, lng: 13.874798, img: "krivoklat.png", hint: "nechapu, proc jsem se tu ptal, jestli slavis svatky" },
+    { id: 8, lat: 50.044330, lng: 13.913639, img: "hobbyhorsing.png", hint: "tykraso, taky tam vidis ten hobbyhorsing" },
+    { id: 9, lat: 49.999772, lng: 14.010750, img: "nizbor.png", hint: "ta okurkova (myslim?) limonada fakt nebyla dobra" },
+    { id: 10, lat: 49.985771, lng: 14.046793, img: "hyskov.png", hint: "porad si mi neukazala svoje editing skills :/" },
+    { id: 11, lat: 49.059218, lng: 20.292869, img: "stanica.png", hint: "srani a outfity, vic netreba" },
+    { id: 12, lat: 49.148554, lng: 20.282833, img: "tatry1.png", hint: "jeden z mych nejoblibenejsich vyletu vubec <3" },
+    { id: 13, lat: 49.166989, lng: 20.218643, img: "tatry2.png", hint: "asi nemusim predstavovat, legendarni fotka" },
+    { id: 14, lat: 49.119787, lng: 20.057960, img: "strbskepleso.png", hint: "hrib je vystaven porad !! rohlik s mazacim syrem bych si dal taky, i s tou hlinou" },
+    { id: 15, lat: 49.154816, lng: 20.079563, img: "popradskepleso.png", hint: "cesnecka bodla, moje fotici schopnosti uz tolik ne" },
+    { id: 16, lat: 48.210462, lng: 16.360335, img: "trhy_ra.png", hint: "dekujeme za tak hezkou fotku <33" },
+    { id: 17, lat: 49.964151, lng: 14.074063, img: "trhy_be.png", hint: "o vanocich je to tu hezci" },
+    { id: 18, lat: 49.957658, lng: 14.194530, img: "amerika.png", hint: "zrovna meli zavrenej pristup dolu 🙄" },
+    { id: 19, lat: 49.943248, lng: 14.184160, img: "restaurace_karlstejn.png", hint: "sem se jeste musime nekdy vratit, ale bude nam stacit jedno jidlo" },
+    { id: 20, lat: 49.933493, lng: 14.182950, img: "lavicky.png", hint: "dalsi z mnoha mist, kde jsme si delali srandu z Adama 😀" },
+    { id: 21, lat: 49.950080, lng: 14.106319, img: "tetin.png", hint: "zaver naseho turovani, bez jidla a zachoda, to bylo neco" },
+    { id: 22, lat: 50.098383, lng: 14.437719, img: "skatepark.png", hint: "dekuju, ze jsi me tam ten vecer vytahlaa, zvuk jsem nakonec uspesne toleroval" },
+    { id: 23, lat: 50.017497, lng: 13.869936, img: "carodejnice.png", hint: "zacatek neceho tak strasne moc fajn <3" },
+    { id: 24, lat: 50.012267, lng: 13.843683, img: "zastavka_branov.png", hint: "mam bezet, nebo pockame? 🤔" }
+];
+
+let gameLocations = []; 
+let currentRound = 0;
+let totalScore = 0;
+let map, guessMarker, actualMarker, resultLine;
+let roundsPerGame = 8;
+
+function startGame() {
+    document.getElementById('intro-modal').style.display = 'none';
+    document.getElementById('end-modal').style.display = 'none';
+    document.getElementById('game-container').style.display = 'flex';
+    
+    let shuffled = [...allLocations].sort(() => 0.5 - Math.random());
+    gameLocations = shuffled.slice(0, roundsPerGame);
+    
+    currentRound = 0;
+    totalScore = 0;
+    
+    if (!map) initMap();
+    loadRound();
+}
+
+function retryGame() {
+    startGame();
+}
+
+function initMap() {
+    map = L.map('map').setView([49.8, 15.5], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    map.on('click', function(e) {
+        if (actualMarker) return; 
+        if (guessMarker) {
+            guessMarker.setLatLng(e.latlng);
+        } else {
+            guessMarker = L.marker(e.latlng).addTo(map);
+        }
+        document.getElementById('guess-btn').classList.add('active');
+        document.getElementById('map-hint').style.display = 'none';
+    });
+}
+
+function loadRound() {
+    let loc = gameLocations[currentRound];
+    document.getElementById('pano-img').src = loc.img;
+    document.getElementById('ui-round').innerText = `${currentRound + 1}/${roundsPerGame}`;
+    document.getElementById('ui-score').innerText = totalScore;
+    
+    // NOVÉ: Vypsání nápovědy, pokud existuje
+    let hintBadge = document.getElementById('photo-hint-badge');
+    if (loc.hint && loc.hint.trim() !== "") {
+        hintBadge.innerText = "💡 " + loc.hint;
+        hintBadge.style.display = "block";
+    } else {
+        hintBadge.style.display = "none";
+    }
+    
+    document.getElementById('guess-btn').classList.remove('active');
+    document.getElementById('round-result').style.display = 'none';
+    document.getElementById('map-hint').style.display = 'block';
+    
+    map.setView([49.8, 15.5], 5);
+}
+
+function makeGuess() {
+    if (!guessMarker) return;
+    
+    let loc = gameLocations[currentRound];
+    let actualLatLng = L.latLng(loc.lat, loc.lng);
+    let guessLatLng = guessMarker.getLatLng();
+    
+    let distanceMeters = guessLatLng.distanceTo(actualLatLng);
+    let distanceKm = distanceMeters / 1000;
+    
+    let points = 0;
+    if (distanceKm <= 0.25) {
+        points = 5000;
+    } else {
+        points = Math.round(5000 * Math.exp(-distanceKm / 150)); 
+    }
+    
+    totalScore += points;
+    
+    actualMarker = L.marker(actualLatLng, {
+        icon: L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+            iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+        })
+    }).addTo(map);
+    
+    resultLine = L.polyline([guessLatLng, actualLatLng], {color: '#ef4444', weight: 3, dashArray: '10, 10'}).addTo(map);
+    map.fitBounds(L.latLngBounds(guessLatLng, actualLatLng), { padding: [50, 50] });
+    
+    document.getElementById('ui-score').innerText = totalScore;
+    document.getElementById('rr-points').innerText = `+${points} bodů`;
+    
+    if (distanceKm < 0.5) {
+        document.getElementById('rr-dist').innerText = `Tykraso! Spletla ses jen o ${Math.round(distanceMeters)} metrů.`;
+    } else {
+        document.getElementById('rr-dist').innerText = `Spletla ses o ${distanceKm.toFixed(1)} km.`;
+    }
+    
+    // Skrytí nápovědy po hádání, aby nepřekážela lince
+    document.getElementById('photo-hint-badge').style.display = 'none';
+    
+    document.getElementById('guess-btn').style.display = 'none';
+    document.getElementById('round-result').style.display = 'block';
+    
+    if (currentRound === roundsPerGame - 1) {
+        document.getElementById('next-btn').innerText = "Vyhodnotit hru";
+    } else {
+        document.getElementById('next-btn').innerText = "Další fotka";
+    }
+}
+
+function nextRound() {
+    currentRound++;
+    
+    if (guessMarker) map.removeLayer(guessMarker);
+    if (actualMarker) map.removeLayer(actualMarker);
+    if (resultLine) map.removeLayer(resultLine);
+    guessMarker = null; actualMarker = null; resultLine = null;
+    
+    document.getElementById('guess-btn').style.display = 'block';
+
+    if (currentRound < roundsPerGame) {
+        loadRound();
+    } else {
+        showEndScreen();
+    }
+}
+
+function showEndScreen() {
+    document.getElementById('game-container').style.display = 'none';
+    document.getElementById('end-modal').style.display = 'flex';
+    document.getElementById('end-score').innerText = `${totalScore} / ${roundsPerGame * 5000}`;
+    
+    let textObj = document.getElementById('end-text');
+    let titleObj = document.getElementById('end-title');
+    let finishBtn = document.getElementById('finish-btn');
+    
+    textObj.innerHTML = `Tvé celkové skóre je:`;
+    
+    if (totalScore >= 36000) {
+        titleObj.innerText = "Achievement odemčen";
+        textObj.innerHTML += `<br><strong style="color:#fbbf24; font-size:20px;">Dobrá práce Hanii!</strong><br>Upřímně nechápu, jak se ti povedlo, každopádně možná tak strašný orientační schopnosti nemáš`;
+        finishBtn.style.display = "block"; 
+    } 
+    else if (totalScore >= 15000) {
+        titleObj.innerText = "Dokončeno";
+        textObj.innerHTML += `<br><strong style="color:#4ade80; font-size:20px;">Základní úkol splněn</strong><br>Pokud chceš achievement, a já vím, že chceš (i když tohle není zrovna tvoje parketa), zkus to znovu`;
+        finishBtn.style.display = "block"; 
+    } 
+    else {
+        titleObj.innerText = "Očekávaný výsledek viď";
+        textObj.innerHTML += `<br><strong style="color:#f87171; font-size:20px;">Vim, že ti tohle moc nejde vid 🙂‍↕️ </strong><br> Ale tohle je fakt moc málo bodíků, budeš si to muset zkusit znovu`;
+        finishBtn.style.display = "none"; 
+    }
+}
+
+function finishGame() {
+    if (totalScore >= 15000) {
+        window.parent.postMessage({ type: 'geo_win' }, '*');
+    }
+    if (totalScore >= 36000) {
+        window.parent.postMessage({ type: 'geo_secret_win' }, '*');
+    }
+    window.parent.postMessage({ type: 'geo_close' }, '*');
+}
+</script>
+</body>
+</html>

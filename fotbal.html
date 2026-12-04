@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotbalový kvíz</title>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--pitch:#064e3b;--ui:rgba(15,23,42,.88);--y:#facc15;--ok:#10b981;--no:#ef4444}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--pitch);color:#fff;font-family:'Roboto',sans-serif}
+body{background-image:radial-gradient(circle at center,rgba(255,255,255,.1),transparent 60%),repeating-linear-gradient(0deg,transparent,transparent 50px,rgba(255,255,255,.03) 50px,rgba(255,255,255,.03) 100px);background-attachment:fixed;display:flex;flex-direction:column;align-items:center;padding:16px 0 40px}
+.scoreboard{width:92%;max-width:800px;background:rgba(0,0,0,.7);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.1);border-radius:12px;display:flex;justify-content:space-between;align-items:center;padding:10px 24px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.team{display:flex;align-items:center;gap:12px;font-family:'Teko',sans-serif;font-size:30px}
+.score-box{background:#fff;color:#000;padding:2px 14px;border-radius:6px;font-weight:700}
+.score-box.away{background:#333;color:#fff}
+.match-time{font-family:'Teko',sans-serif;font-size:38px;color:var(--y);font-weight:700;text-shadow:0 0 10px rgba(250,204,21,.5)}
+#tl{width:92%;max-width:800px;display:flex;gap:4px;margin-top:12px}
+.dt{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.18)}
+.dt.g{background:var(--ok)}.dt.r{background:var(--no)}.dt.c{outline:2px solid var(--y);outline-offset:1px}
+.card{width:92%;max-width:800px;margin-top:18px;background:var(--ui);backdrop-filter:blur(15px);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:32px;box-shadow:0 20px 50px rgba(0,0,0,.6);position:relative;transition:border-color .5s}
+.var-mode{border:4px solid var(--y);background:repeating-linear-gradient(45deg,rgba(0,0,0,.92),rgba(0,0,0,.92) 20px,rgba(30,30,30,.92) 20px,rgba(30,30,30,.92) 40px)}
+#var-badge{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:var(--y);color:#000;font-family:'Teko',sans-serif;font-size:26px;padding:2px 28px;border-radius:8px;font-weight:700;display:none;box-shadow:0 0 20px var(--y);animation:pulse 1s infinite alternate}
+@keyframes pulse{from{opacity:.8;transform:translateX(-50%) scale(1)}to{opacity:1;transform:translateX(-50%) scale(1.05)}}
+.cat{font-family:'Teko',sans-serif;font-size:24px;color:#94a3b8;letter-spacing:2px;margin-bottom:6px;display:flex;justify-content:space-between}
+.qt{font-size:26px;font-weight:700;line-height:1.35;margin-bottom:22px}
+#var{display:none;margin-bottom:20px}
+#pitch{width:100%;display:block;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:#0b6b4a}
+.pl,#ball{transition:transform 1.2s ease-in-out}
+#replay{margin-top:8px;background:transparent;color:var(--y);border:1px solid var(--y);border-radius:20px;padding:6px 16px;font-size:15px;cursor:pointer}
+.opts{display:grid;gap:12px}
+.opt{background:rgba(255,255,255,.05);color:#fff;border:2px solid rgba(255,255,255,.1);padding:16px 18px;border-radius:12px;font:500 19px 'Roboto',sans-serif;cursor:pointer;text-align:left;transition:.2s}
+.opt:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);transform:translateX(8px)}
+.opt:focus-visible,#hint:focus-visible,.nb:focus-visible{outline:3px solid var(--y)}
+.opt.correct{background:var(--ok);border-color:#059669;transform:none}
+.opt.wrong{background:var(--no);border-color:#b91c1c;animation:shake .4s}
+.opt.off{pointer-events:none;opacity:.55}.opt.correct.off{opacity:1}.opt.gone{display:none}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#hint{background:none;border:1px dashed rgba(255,255,255,.4);color:#cbd5e1;border-radius:20px;padding:6px 14px;margin-top:14px;cursor:pointer;font-size:15px}
+#hint:disabled{opacity:.35;cursor:default}
+#exp{background:rgba(30,41,59,.9);border-left:5px solid var(--y);padding:18px;margin-top:22px;border-radius:8px;display:none;animation:down .4s forwards;opacity:0}
+@keyframes down{to{opacity:1}}
+.et{font-weight:700;color:var(--y);font-size:17px;margin-bottom:6px}
+#exp-text{font-size:17px;line-height:1.5;color:#cbd5e1}
+.nb{background:#fff;color:#0f172a;border:none;padding:14px 36px;font-size:19px;font-weight:700;border-radius:30px;margin-top:22px;cursor:pointer;display:none;float:right;transition:.2s}
+.nb:hover{background:var(--y);transform:scale(1.05)}
+#toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.5);font-family:'Teko',sans-serif;font-size:84px;font-weight:700;pointer-events:none;opacity:0;text-shadow:0 6px 24px #000;z-index:9;white-space:nowrap}
+#toast.show{animation:pop 1.1s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+#result{display:none;text-align:center}
+.final{font-family:'Teko',sans-serif;font-size:88px;color:var(--y);line-height:1;margin:14px 0}
+.stats{color:#94a3b8;margin-bottom:18px}
+.nb.inl{display:inline-block;float:none;margin:6px}
+#intro{position:fixed;inset:0;background:rgba(2,6,23,.88);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:20}
+.im{background:var(--ui);border:2px solid var(--y);border-radius:20px;padding:30px;max-width:440px;width:90%;text-align:center;animation:pop2 .35s ease-out}
+@keyframes pop2{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.im .ie{font-size:56px}.im h2{font-family:'Teko',sans-serif;font-size:46px;margin:2px 0 6px;color:var(--y);font-weight:700}.im p{color:#cbd5e1;font-size:18px;line-height:1.5;margin:0 0 10px}
+#lu{display:none;margin-bottom:8px}
+#fp{position:relative;width:100%;max-width:400px;aspect-ratio:3/4;margin:0 auto;border-radius:12px;background:linear-gradient(#0b6b4a,#0a5d41);border:2px solid rgba(255,255,255,.35)}
+.ln{position:absolute;border:0 solid rgba(255,255,255,.45);pointer-events:none}
+.slot{position:absolute;width:58px;height:58px;transform:translate(-50%,-50%);border:2px dashed rgba(255,255,255,.65);border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.18)}
+.slot.hl{background:rgba(250,204,21,.35);border-color:var(--y)}.slot.ok{border:2px solid var(--ok);background:rgba(16,185,129,.35)}.slot.bad{border:2px solid var(--no)}
+.cd{background:#fff;color:#0f172a;font:700 13px 'Roboto',sans-serif;border-radius:10px;padding:10px 8px;min-width:64px;text-align:center;cursor:grab;touch-action:none;user-select:none;box-shadow:0 3px 8px rgba(0,0,0,.4);position:relative}
+.cd.sel{outline:3px solid var(--y)}.cd.drag{z-index:50;box-shadow:0 10px 24px rgba(0,0,0,.6);transition:none}
+.slot .cd{width:100%;height:100%;border-radius:50%;padding:0;min-width:0;display:flex;align-items:center;justify-content:center;font-size:12px}
+#tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:50px;margin:14px 0 4px}
+.lub{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#cbd5e1;font-size:15px}
+@media(max-width:560px){.slot{width:48px;height:48px}.cd{font-size:12px;min-width:56px}.slot .cd{font-size:11px}}
+@media(max-width:560px){.card{padding:22px 16px}.qt{font-size:21px}.opt{font-size:17px}.team{font-size:22px}.match-time{font-size:28px}.scoreboard{padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="scoreboard"><div class="team"><span>FC nevimnenapadamenicoriginalniho</span><div class="score-box" id="sh">0</div></div><div class="match-time" id="mt">0:00</div><div class="team"><div class="score-box away" id="sa">0</div><span>TJ sestsedm</span></div></div>
+<div id="tl"></div>
+<div id="toast"></div>
+
+<div class="card" id="quiz">
+ <div id="var-badge">VAR</div>
+ <div class="cat"><span id="cat"></span><span id="streak"></span></div>
+ <div class="qt" id="q"></div>
+ <div id="var"><svg id="pitch" viewBox="0 0 640 280" role="img" aria-label="Animace útočné situace"></svg><button id="replay" onclick="play()">↻ Přehrát znovu</button></div>
+ <div id="lu"><div id="fp"></div><div id="tray"></div><div class="lub"><span id="att"></span><button class="nb inl" id="chk" onclick="check()">Zkontrolovat</button></div></div>
+ <div class="opts" id="opts"></div>
+ <button id="hint" onclick="hint()">💡 Nápověda (50/50) – 1×</button>
+ <div id="exp"><div class="et">Vysvětlení:</div><div id="exp-text"></div></div>
+ <button class="nb" id="nb" onclick="next()">Pokračovat ve hře ➔</button><div style="clear:both"></div>
+</div>
+
+<div class="card" id="result">
+ <div class="cat" style="justify-content:center">Konec</div>
+ <div class="final" id="fs"></div><div class="stats" id="st"></div>
+ <p class="qt" id="rm" style="margin-bottom:28px"></p>
+ <button class="nb inl" style="background:var(--ok);color:#fff" onclick="finish()">Odejít a zapsat do deníku</button>
+ <button class="nb inl" onclick="location.reload()">Zkusit znovu</button>
+</div>
+
+<div id="intro"><div class="im"><div class="ie" id="ie"></div><h2 id="it"></h2><p id="ip"></p><button class="nb inl" id="ib" onclick="go()">Začít</button></div></div>
+<script>
+// každá VAR situace: init = start klipu, frz = klíčový moment, go = dohrání, l/m = čáry nebo značka
+const OD=['Ofsajd','Čistá hra, tj gól platí'];
+const off=(a,f,d,q,e)=>{const o=a>d&&a>258;return{q,e,o:OD,a:o?0:1,v:o?'OFSAJD':'BEZ OFSAJDU',lg:'červená = předposlední obránce, žlutá = útočník',init:{at:[a-50,110],d1:[d-25,170],d2:[d-85,80]},frz:{at:[a,110],d1:[d,170],d2:[d-60,80]},go:{ball:[f,110],at:[f,110]},l:[d,a]}};
+const foul=(x,q,e)=>{const i=x>=484;return{q,e,o:['Penalta','Přímý volný kop'],a:i?0:1,v:i?'PENALTA':'PŘÍMÝ VOLNÝ KOP',lg:'kontakt '+(i?'uvnitř':'mimo')+' pokutového území',init:{pa:[-40,-40],at:[x-90,125],ball:[x-78,125],d1:[x-30,165]},frz:{pa:[-40,-40],at:[x,125],ball:[x+14,125],d1:[x+6,142]},go:{at:[x+25,165],ball:[x+70,95],d1:[x+30,150]},m:[x+3,134,'kontakt']}};
+const out=(d,q,e)=>({q,e,o:['Rohový kop','Kop od branky'],a:d?0:1,v:d?'ROHOVÝ KOP':'KOP OD BRANKY',lg:'poslední dotyk: '+(d?'obránce':'útočník'),init:{pa:[-40,-40],at:[420,110],ball:[432,110],d1:[540,150],d2:[450,70]},frz:{pa:[-40,-40],at:[470,110],ball:d?[548,138]:[484,110],d1:d?[544,142]:[540,150],d2:[450,70]},go:{ball:[644,28]},m:d?[546,140,'poslední dotyk']:[484,110,'poslední dotyk']});
+const S=[
+off(470,530,420,'Žlutý tým útočí doprava. Rozhodni, zda se jedná o ofsajd','Správná odpověď: Ofsajd -> V momentě přihrávky je útočník blíž k brance než míč i předposlední obránce. Posuzuje se hlava, trup a nohy, ruce ne.'),
+off(420,530,420,'Útočník číslo 9 čeká na přihrávku. Rozhodni, zda se jedná o ofsajd','Správná odpověď: Bez ofsajdu -> Útočník je přesně na úrovni předposledního obránce, a to ještě lze'),
+off(380,530,430,'Útočník se rozbíhá za obranu. Rozhodni, zda se jedná o ofsajd','Správná odpověď: Bez ofsajdu -> Rozhoduje právě moment odehrání míče. To že útočník potom proběhne za obranu, je dovolené, pokud v momentu přihrávky byl v neofsajdové pozici.'),
+off(215,330,170,'Útočník je blíž k brance než oba obránci. Rozhodni, zda se jedná o ofsajd','Správná odpověď: Bez ofsajdu -> Útočník je sice za obránci, ale spoluhráč s míčem je blíž k brance než on. Ofsajd by byl jen tehdy, když by byl útočník před míčem i před předposledním obráncem.'),
+foul(440,'Dojde k faulu těsně před vápnem (= bílý čtverec ohraničený lajnami, kde může golmán používat ruce), o co se jedná?','Přímý volný kop. Kontakt byl mimo pokutové území, takže se nejedná o penaltu.'),
+foul(530,'Stejný situace, ale tentokrát už ve vápně. Co to znamená?','Penalta -> Faul v pokutovém území se trestá pokutovým kopem.'),
+out(1,'Střela jde k bráně, obránce ji vyrazí a míč přejde brankovou čáru mimo bránu. Co následuje?','Rohový kop. Míč opustil hřiště přes brankovou čáru a naposledy se ho dotkl obránce, tedy hráč bránícího týmu.'),
+out(0,'Útočník útočícího týmu střílí, míč přejde brankovou čáru mimo bránu a nikdo z bránícího týmu se ho nedotkne. Co následuje?','Kop od branky. Naposledy se míče dotkl útočník, takže rozehrává brankář.')
+];
+const Q=[
+{c:'Základy',q:'Jak dlouho se hraje základní hrací doba fotbalového zápasu?',o:['60 minut','90 minut','120 minut'],a:1,e:'Dva poločasy po 45 minutách plus standartně nastavení.'},
+{c:'Základy',q:'Kolik hráčů jednoho týmu smí být najednou na hřišti (včetně brankáře)?',o:['10','11','12'],a:1,e:'Jeden brankář a deset hráčů v poli.'},
+{c:'Základy',q:'Kolik bodů dostane tým za výhru v lize?',o:['1 bod','2 body','3 body'],a:2,e:'Tři za výhru, jeden za remízu, nula za prohru.'},
+{c:'Pravidla',q:'Z jaké vzdálenosti se kope pokutový kop (penalta)?',o:['9 metrů','11 metrů','10 metru'],a:1,e:'Značka je 11 metrů od brankové čáry. I přesto se tomu z nějakého důvodu říká "desítka"'},
+{c:'Pravidla',q:'Hráč dostane v zápase druhou žlutou kartu. Co se stane?',o:['Nic, jen se to zapíše','Automaticky červená a vyloučení','Penalta pro soupeře'],a:1,e:'Druhá žlutá karta = červené.'},
+{c:'Pravidla',q:'Spoluhráč ti úmyslně vrátí míč nohou. Smíš ho jako brankář chytit do rukou?',o:['Ano, vždyť jsem brankář','Ne, soupeř dostane nepřímý volný kop','Ne, soupeř dostane penaltu'],a:1,e:'Pravidlo „malé domů“. Po úmyslné přihrávce nohou se míč chytat nesmí a soupeř kope nepřímý volný kop.'},
+{c:'Pravidla',q:'Z které situace nelze vstřelit gól přímo, bez dotyku dalšího hráče?',o:['Z rohového kopu','Z vhazování','Z přímého volného kopu'],a:1,e:'Z vhazování gól přímo neplatí.'},
+{c:'Pravidla',q:'Útočník stojí za obranou (tedy v ofsajdové pozici) a spoluhráč mu míč hodí vhazováním. Je to ofsajd?',o:['Ano, stojí za obranou','Ne, při vhazování ofsajd neexistuje','Jen na útočící polovině'],a:1,e:'Ofsajd není ani při vhazování, ani při rohovém kopu a kopu od brány.'},
+{c:'Fotbalový slang',q:'Co to znamená dát/dostat "bůra"?',o:['Vstřelit nebo dostat 5 branek za jedno fotbalové utkání','Vstřelit nebo dostat gól v 5 po sobě jdoucích zápasech','Vstřelit nebo dostat góly od 5 různých hráčů'],a:0,e:'Tuhle sezónu už jsme pár "bůr" dostali no :D'},
+{c:'Fotbalový slang',q:'O čem mluvím, když řeknu, že hrajeme "venku"?',o:['Fotbalové utkání se odehrává venku, nikoli v zastřešených halách','Fotbalový tým z pohledu toho, kdo to říká nastupuje v daném zápase na hřišti soupeře (hostuje)','Hrát na hřišti s nepříznivými podmínkami, tedy často na hřišti podmáčeném, velkém, tvrdém'],a:1,e:'Na to už sis předpokládám zvykla, hrát doma x venku'},
+{c:'Fotbalový slang',q:'Co je myšleno slovním spojením "prodat zápas"',o:['Vyprodat všechny vstupenky na daný zápas','Cíleně, ať už z jakéhokoliv důvodu, se nechat porazit (úmyslná prohra) ','Taktika rychlého napadání soupeře s cílem co nejrychleji získat míč po ztrátě'],a:1,e:'Tzv. Match-fixing, ve velkém fotbale nejčastěji spojeno se sázkovými kanceláři a finančními podvody'},
+{c:'Fotbalový slang',q:'Co to znamená "angličák"',o:['Označení pro zápas nejvyšší anglické ligy (Premier League)','Dát gól o tyčku','Označení pro hráče, který stál v offsidu'],a:1,e:'Tohle jsem ti urřitě neříkal, ale tak aspon si i zatipuješ, angličák je gól o tyč'},
+{c:'Fotbalové pozice',q:'Jaký je úkol hráče s označením ST/SÚ',o:['Bránit, držet offsidovou linii a zajistit rozehrávku od brány','Tvořit hru ve středu pole','Být v útoku a dávat góly'],a:2,e:'ST (=striker) / SÚ (=střední útočník)'},
+{c:'Fotbalové pozice',q:'Pokud někdo hraje na pozici CB/SO, kde bys ho hledala?',o:['Na pozici středního obránce před brankářem','Na pozici krajního záložníka','Na pozici středního defenzivního záložníka'],a:0,e:'CB (=central back) / SO (=střední obránce)'},
+{c:'Fotbalové pozice',q:'Jak bys označila pozici středního defenzivního založníka',o:['CM/SZ','CDM/SDZ','CAM/SÚZ'],a:1,e:'To je to, co hraju já viď'},
+{c:'Sestava',lu:0,q:'Právě vidiš rozestavění 4-4-2. Přetáhni kartičky na správné pozice (Útočí se směrem nahoru).',e:''},
+{c:'Sestava',lu:1,q:'4-3-3, stejný úkol, jen jiné rozestavění',e:''},
+{c:'Rozhodčí',q:'Hráč dá v 90. minutě vítězný gól, sundá si dres při oslavě. Co by následovalo?',o:['Odpískal by se konec zápasu','Dostal by žlutou kartu','Dostal by červenou za zdržování'],a:1,e:'Svlečení dresu při oslavě se podle pravidel trestá žlutou kartou, ano, děje se to překvapivě často.'},
+];
+S.forEach((_,i)=>Q.push({c:'VAR',s:i}));
+Q.forEach(x=>{if(x.s!=null)Object.assign(x,S[x.s])});
+
+const $=id=>document.getElementById(id),N=Q.length,HALF=Math.ceil(N/2);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=0,goals=0,miss=0,streak=0,best=0,done=false,hintUsed=false,perfect=true,timers=[];
+$('tl').innerHTML=Q.map(()=>'<div class="dt"></div>').join('');
+
+// ---------- animace ----------
+const pl=(id,col,t)=>`<g class="pl" id="${id}"><circle r="11" fill="${col}" stroke="#000" stroke-opacity=".4"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#000">${t}</text></g>`;
+$('pitch').innerHTML=`<g stroke="#fff" stroke-opacity=".55" fill="none" stroke-width="2"><rect x="4" y="4" width="632" height="272"/><rect x="484" y="64" width="152" height="152"/><rect x="596" y="104" width="40" height="72"/><line x1="320" y1="4" x2="320" y2="276"/><circle cx="320" cy="140" r="40"/></g><rect x="636" y="120" width="4" height="40" fill="#fff"/>
+<g id="ov" style="display:none"><line id="l1" y1="0" y2="280" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="7 4"/><line id="l2" y1="0" y2="280" stroke="#facc15" stroke-width="2.5" stroke-dasharray="2 5"/><text id="lt" x="320" y="26" text-anchor="middle" font-family="Teko" font-size="26" fill="#facc15" stroke="#000" stroke-width="4" paint-order="stroke"></text><text id="lg" x="320" y="268" text-anchor="middle" font-size="14" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke"></text><g id="mk"><circle r="16" fill="none" stroke="#facc15" stroke-width="3" stroke-dasharray="4 3"/><text id="mkt" y="-22" text-anchor="middle" font-size="14" font-weight="700" fill="#facc15" stroke="#000" stroke-width="3" paint-order="stroke"></text></g></g>
+${pl('d1','#ef4444','4')}${pl('d2','#ef4444','5')}${pl('gk','#94a3b8','1')}${pl('pa','#facc15','8')}${pl('at','#facc15','9')}<g id="ball" class="pl"><circle r="6" fill="#fff" stroke="#000"/></g>`;
+const E=id=>$(id);
+function mv(id,x,y,t){const e=E(id);e.style.transition=t?`transform ${t}s ease-in-out`:'none';e.style.transform=`translate(${x}px,${y}px)`}
+function clear(){timers.forEach(clearTimeout);timers=[]}
+const BASE={pa:[240,190],ball:[258,190],gk:[610,140],at:[300,110],d1:[300,170],d2:[300,80]};
+function put(p,t){const m={...BASE,...p};for(const id in m)mv(id,m[id][0],m[id][1],t)}
+function play(){
+ clear();const s=S[Q[cur].s];$('ov').style.display='none';
+ put(s.init,0);$('pitch').getBoundingClientRect();
+ if(RM)return freeze();
+ put(s.frz,1.2);
+ timers.push(setTimeout(()=>{for(const id in s.go)mv(id,s.go[id][0],s.go[id][1],.9)},1350));
+ timers.push(setTimeout(()=>done?freeze():play(),3700));
+}
+function freeze(){
+ clear();const s=S[Q[cur].s];put(s.frz,0);
+ ['l1','l2'].forEach((id,i)=>{const e=$(id);e.style.display=s.l?'':'none';if(s.l){e.setAttribute('x1',s.l[i]);e.setAttribute('x2',s.l[i])}});
+ $('mk').style.display=s.m?'':'none';if(s.m){$('mk').setAttribute('transform','translate('+s.m[0]+' '+s.m[1]+')');$('mkt').textContent=s.m[2]}
+ $('lt').textContent='VAR: '+s.v;$('lg').textContent=s.lg;$('ov').style.display='';
+}
+
+// ---------- hra ----------
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const I={'Základy':['','',''],
+'Pravidla':['📖','Pravidla hry','Zde se setkáš se základními pravidly samotné hry, doufám, že jsem ti vtšinu alespoň jednou řekl 😃'],
+'Fotbalový slang':['🗣️','Schválně jak si pamatuješ slang, se kterým jsem tě tak pracně seznamoval viď'],
+'Fotbalové pozice':['📋','Tak tady zas určitě využiješ svoje znalosti, které sis zapisovala do seznamu - vim, že sis ho dělala -- Slovensko, takže žádný výmluvy'],
+'Sestava':['🧩','Prostě skládačkaa'],
+'Rozhodčí':['🟨','Můžeš si zkusit být rozhodčím, pro dobro všech bude lepší, když jen tady online, ale i tak, zkusit si to je určitě fajn'],
+'VAR':['📺','Na tohle jsem realně zvědavej 😃, praktický použití offsidu, tak schválně, jestli to moje vysvětlování (několikrát) k něčemu byl. Pro info VAR = videorozhodčí, který má napomáhat rozhodovat situace, které sám rozhodčí nestihl zaregistrovat, tak ať je to trochu autentický']};
+const seen=new Set();
+function load(){const q=Q[cur];if(seen.has(q.c))return render();seen.add(q.c);const i=I[q.c];$('ie').textContent=i[0];$('it').textContent=i[1];$('ip').textContent=i[2];$('intro').style.display='flex';$('ib').focus()}
+function go(){$('intro').style.display='none';render()}
+function render(){
+ done=false;hintUsed=false;clear();const q=Q[cur],isVar=q.s!=null,isLu=q.lu!=null;
+ $('nb').style.display=$('exp').style.display='none';
+ $('cat').textContent=q.c==='VAR'?'Rozhodčí – VAR':q.c;$('q').textContent=q.q;
+ $('nb').textContent=cur+1===HALF?'Do druhého poločasu ➔':'Pokračovat ve hře ➔';
+ $('mt').textContent=Math.round(cur/N*90)+':00';
+ $('quiz').classList.toggle('var-mode',isVar);$('var-badge').style.display=isVar?'block':'none';
+ $('var').style.display=isVar?'block':'none';$('lu').style.display=isLu?'block':'none';$('opts').innerHTML='';
+ $('hint').style.display=isVar||isLu?'none':'';$('hint').disabled=false;$('hint').textContent='💡 Nápověda (50/50) – 1×';
+ [...$('tl').children].forEach((d,i)=>d.classList.toggle('c',i===cur));
+ if(isLu)return lineup(q.lu);
+ let opts=q.o.map((t,i)=>({t,ok:i===q.a}));if(!isVar)shuffle(opts);
+ opts.forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o.t;b.dataset.ok=o.ok?1:0;b.onclick=()=>answer(b);$('opts').appendChild(b)});
+ if(isVar)play();
+}
+function hint(){
+ if(done||hintUsed)return;hintUsed=true;perfect=false;
+ const w=[...$('opts').children].filter(b=>b.dataset.ok==='0'&&!b.classList.contains('gone'));
+ w[Math.random()*w.length|0].classList.add('gone');
+ $('hint').disabled=true;$('hint').textContent='💡 Nápověda už byla využita';
+}
+function toast(t,c){const e=$('toast');e.textContent=t;e.style.color=c;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
+function score(ok,btn){
+ done=true;$('hint').disabled=true;
+ if(ok){goals++;streak++;best=Math.max(best,streak);$('sh').textContent=goals;toast(streak>=3?'SÉRIE ×'+streak+' 🔥':'GÓL! ⚽','#facc15')}
+ else{if(btn)btn.classList.add('wrong');miss++;streak=0;perfect=false;$('sa').textContent=miss;toast('Soupeř skóruje…','#fca5a5')}
+ $('streak').textContent=streak>=2?' série '+streak:'';
+ $('tl').children[cur].classList.add(ok?'g':'r');
+ if(Q[cur].s!=null)freeze();
+ $('exp-text').textContent=Q[cur].e;$('exp').style.display='block';$('nb').style.display='block';$('nb').focus({preventScroll:true});
+}
+function answer(btn){
+ if(done)return;
+ [...$('opts').children].forEach(b=>{b.classList.add('off');if(b.dataset.ok==='1')b.classList.add('correct')});
+ score(btn.dataset.ok==='1',btn);
+}
+
+// ---------- sestava (drag & drop) ----------
+const CZ={GK:'BR',RB:'PO',LB:'LO',CB:'SO',RM:'PZ',LM:'LZ',CM:'SZ',DM:'DZ',ST:'SÚ',LW:'LK',RW:'PK'};
+const F=[
+ [['ST',35,15],['ST',65,15],['LM',12,40],['CM',37,42],['CM',63,42],['RM',88,40],['LB',12,66],['CB',37,68],['CB',63,68],['RB',88,66],['GK',50,90]],
+ [['LW',14,17],['ST',50,13],['RW',86,17],['CM',27,40],['CM',73,40],['DM',50,54],['LB',12,68],['CB',37,70],['CB',63,70],['RB',88,68],['GK',50,90]]
+];
+const DC='<i class="ln" style="top:50%;left:0;right:0;border-top-width:2px"></i><i class="ln" style="top:50%;left:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-width:2px;border-radius:50%"></i><i class="ln" style="bottom:0;left:22%;right:22%;height:17%;border-width:2px 2px 0"></i><i class="ln" style="top:0;left:22%;right:22%;height:17%;border-width:0 2px 2px"></i>';
+let sel=null,att=0;
+const slots=()=>[...$('fp').querySelectorAll('.slot')];
+function lineup(i){
+ att=0;sel=null;$('att').textContent='Pokus 1 / 3';$('chk').style.display='';$('tray').style.display='';
+ $('fp').innerHTML=DC+F[i].map(s=>`<div class="slot" data-t="${s[0]}" style="left:${s[1]}%;top:${s[2]}%"></div>`).join('');
+ $('tray').innerHTML='';
+ shuffle(F[i].map(s=>s[0])).forEach(k=>{const c=document.createElement('div');c.className='cd';c.dataset.t=k;c.textContent=k+'/'+CZ[k];c.onpointerdown=pd;$('tray').appendChild(c)});
+ slots().forEach(s=>s.onclick=e=>{if(sel&&e.target===s)drop(sel,s)});
+}
+function drop(c,s){
+ if(done)return;const o=s.querySelector('.cd');if(o&&o.dataset.lock)return;
+ if(o)$('tray').appendChild(o);
+ s.classList.remove('bad');s.appendChild(c);c.classList.remove('sel');sel=null;
+}
+function hl(ev,on){
+ slots().forEach(s=>s.classList.remove('hl'));
+ const t=document.elementsFromPoint(ev.clientX,ev.clientY).find(x=>x.classList&&x.classList.contains('slot')&&!x.querySelector('[data-lock]'));
+ if(t&&on)t.classList.add('hl');return t;
+}
+function pd(e){
+ const c=e.currentTarget;if(done||c.dataset.lock)return;
+ const x0=e.clientX,y0=e.clientY;let mvd=0;c.setPointerCapture(e.pointerId);
+ const m=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!mvd&&Math.hypot(dx,dy)>6){mvd=1;c.classList.add('drag')}if(mvd){c.style.transform=`translate(${dx}px,${dy}px)`;hl(ev,1)}};
+ const u=ev=>{
+  c.removeEventListener('pointermove',m);c.removeEventListener('pointerup',u);c.classList.remove('drag');c.style.transform='';
+  if(mvd){const s=hl(ev,0);if(s)drop(c,s)}
+  else if(c.parentNode.id==='tray'){const w=sel===c;if(sel)sel.classList.remove('sel');sel=w?null:c;if(sel)c.classList.add('sel')}
+  else $('tray').appendChild(c);
+ };
+ c.addEventListener('pointermove',m);c.addEventListener('pointerup',u);
+}
+function check(){
+ if(done)return;const ss=slots();
+ if(ss.some(s=>!s.querySelector('.cd'))){$('att').textContent='Nejdřív obsaď všech 11 pozic';return}
+ att++;
+ ss.forEach(s=>{const c=s.querySelector('.cd');if(c.dataset.lock)return;
+  if(c.dataset.t===s.dataset.t){s.classList.add('ok');c.dataset.lock=1;c.style.cursor='default'}
+  else{s.classList.add('bad');$('tray').appendChild(c)}});
+ const bad=ss.filter(s=>!s.classList.contains('ok'));
+ if(!bad.length){if(att>1)perfect=false;return fin(true)}
+ if(att>=3){perfect=false;bad.forEach(s=>{const c=[...$('tray').children].find(x=>x.dataset.t===s.dataset.t);s.classList.remove('bad');s.classList.add('ok');c.dataset.lock=1;s.appendChild(c)});return fin(false)}
+ $('att').textContent='Pokus '+(att+1)+' / 3, špatně: '+bad.length;
+}
+function fin(ok){$('chk').style.display='none';$('tray').style.display='none';$('att').textContent=ok?'Sestava je kompletní':'Správná sestava je na hřišti.';score(ok)}
+
+function next(){cur++;cur<N?load():results()}
+function results(){
+ $('quiz').style.display='none';$('result').style.display='block';$('toast').style.display='none';
+ $('fs').textContent=goals+' : '+miss;
+ $('st').textContent='Nejdelší série: '+best+' · Úspěšnost: '+Math.round(goals/N*100)+' %';
+ const r=goals/N;let m;
+ if(goals===N)m=perfect?'<strong>Splněnoooo, dobrá práce Hani</strong><br><br>Je vidět, že jsem tě snad něco naučil, vím, že fotbal není zrovna něco, co by pro tebe bylo nějak zajímavý, každopádně si moc tvé pozornosti vážím <3':'<strong>Dokončenoo</strong><br><br>Všechny odpovědi správně, ale s použitím nápověd 😃. Pro achievement by to chtělo bez rady.';
+ else if(r>=.7)m='<strong>Splněnoo</strong><br><br>Pro achievement musíš mít všechny odpovědi správně, tak si to můžeš zkusit hezky znovu (otázky se nemění)';
+ else m='<strong>Prohra bohužel</strong><br><br>Doufám, že si ten kvíz uděláš znovu s trošku hezčím výsledkem 🙂‍↕️';
+ $('rm').innerHTML=m;
+}
+function finish(){
+    const r = goals / N;
+    if (goals === N && perfect) {
+        window.parent.postMessage({type: 'fotbal_secret_win'}, '*');
+    } else if (r >= 0.7) {
+        window.parent.postMessage({type: 'fotbal_win'}, '*');
+    }
+    window.parent.postMessage({type: 'fotbal_close'}, '*');
+}
+document.addEventListener('keydown',e=>{
+ if($('intro').style.display==='flex')return;
+ if(e.key>='1'&&e.key<='3'&&!done){const b=[...$('opts').children].filter(x=>!x.classList.contains('gone'))[e.key-1];if(b)b.click()}
+ else if(e.key==='Enter'&&done&&$('nb').style.display==='block'&&document.activeElement!==$('nb'))next();
+});
+load();
+</script>
+</body>
+</html>
